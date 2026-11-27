@@ -7,6 +7,7 @@ import SegmentControl from './components/SegmentControl'
 import HeroSection from './components/HeroSection'
 import TopicList from './components/TopicList'
 import FloatingTimer from './components/FloatingTimer'
+import TodayStrip from './components/TodayStrip'
 import TemplateModal from './components/TemplateModal'
 import CountdownWidget from './components/CountdownWidget'
 import TachycardiaTab from './components/TachycardiaTab'
@@ -595,6 +596,8 @@ function App() {
             globalCompletedCount={globalStats.completed}
             globalTotalCount={globalStats.total}
           />
+
+          <TodayStrip tabs={data.tabs} onStart={handleTimerStart} onOpenTab={setActiveTabId} />
 
           <div onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
             <TopicList

@@ -3,6 +3,7 @@ import { Plus, Check, Play, Trash2, GripVertical, ChevronRight, ChevronDown, Per
 import DayPicker from './DayPicker'
 import { parseLocalDateKey } from '../utils/dateKeys'
 import { generateId } from '../utils/templates'
+import { parseQuickDay } from '../utils/quickDay'
 
 const DIFFICULTY_CYCLE = [null, 'easy', 'medium', 'hard']
 const DIFFICULTY_COLOR = { easy: '#34d399', medium: '#f59e0b', hard: '#f87171' }
@@ -53,17 +54,21 @@ const TopicList = ({
     const dragNode = useRef(null)
     const inputRef = useRef(null)
 
+    // Plain-words day: "Read ch 4 tomorrow" sets the day (a day picked by hand wins)
+    const quick = parseQuickDay(newTopicName)
     const handleAddTopic = () => {
         if (newTopicName.trim()) {
+            const useQuick = !newDueDate && quick.dueDate && quick.name
+            const dueDate = newDueDate || (useQuick ? quick.dueDate : null)
             onTopicAdd(tab.id, {
                 id: generateId(),
-                name: newTopicName.trim(),
+                name: useQuick ? quick.name : newTopicName.trim(),
                 category: '',
                 completed: false,
                 timeEstimate: defaultDuration,
                 subtasks: [],
                 // Added 2026-09-30 (DATA-CONTRACT.md): optional day; also shows in the calendar.
-                ...(newDueDate ? { dueDate: newDueDate } : {})
+                ...(dueDate ? { dueDate } : {})
             })
             setNewTopicName('')
             setNewDueDate(null)
@@ -73,6 +78,19 @@ const TopicList = ({
     }
 
     const [leavingId, setLeavingId] = useState(null)
+
+    // Undo: finishing or deleting shows a 5-second "Undo"
+    const [undo, setUndo] = useState(null) // { text, run }
+    const undoTimer = useRef(null)
+    const offerUndo = (text, run) => {
+        clearTimeout(undoTimer.current)
+        setUndo({ text, run })
+        undoTimer.current = setTimeout(() => setUndo(null), 5000)
+    }
+    const deleteWithUndo = (topic) => {
+        onTopicDelete(tab.id, topic.id)
+        offerUndo(`Deleted “${topic.name}”`, () => onTopicAdd(tab.id, topic))
+    }
     // 9. swipe a row on phones: right = done, left = delete
     const swipe = useRef(null)
     const onSwipeStart = (e, topic) => {
@@ -91,15 +109,16 @@ const TopicList = ({
         sw.el.style.setProperty('--swipe', `${dx}px`)
         sw.el.dataset.swipe = dx > 0 ? 'right' : 'left'
     }
-    const onSwipeEnd = (topic) => {
+    const onSwipeEnd = (topic, e) => {
         const sw = swipe.current
         swipe.current = null
         if (!sw) return
+        if (sw.lock === 'x') e?.stopPropagation() // a row swipe must not also switch sections
         sw.el.style.setProperty('--swipe', '0px')
         delete sw.el.dataset.swipe
         if (sw.dx > 90 && !topic.completed) handleToggleComplete(topic)
         else if (sw.dx > 90 && topic.completed) handleToggleComplete(topic)
-        else if (sw.dx < -110) onTopicDelete(tab.id, topic.id)
+        else if (sw.dx < -110) deleteWithUndo(topic)
     }
     const handleToggleComplete = (topic) => {
         const completing = !topic.completed
@@ -109,6 +128,9 @@ const TopicList = ({
             setLeavingId(topic.id)
             setTimeout(() => { setLeavingId(null); handleToggleComplete({ ...topic, __go: true }) }, 420)
             return
+        }
+        if (completing) {
+            offerUndo(`Done: “${topic.name}”`, () => onTopicUpdate(tab.id, topic.id, { completed: false, completedAt: null }))
         }
         onTopicUpdate(tab.id, topic.id, {
             completed: completing,
@@ -261,7 +283,7 @@ const TopicList = ({
                 className={`swipe-row relative flex flex-col border-b border-[var(--border-subtle)] ${leavingId === topic.id ? 'row-leaving' : ''}`}
                 onTouchStart={(e) => onSwipeStart(e, topic)}
                 onTouchMove={onSwipeMove}
-                onTouchEnd={() => onSwipeEnd(topic)}
+                onTouchEnd={(e) => onSwipeEnd(topic, e)}
             >
                 <div className="swipe-hint swipe-hint-done" aria-hidden="true"><Check size={18} /> Done</div>
                 <div className="swipe-hint swipe-hint-delete" aria-hidden="true">Delete <Trash2 size={16} /></div>
@@ -488,7 +510,7 @@ const TopicList = ({
                             </button>
                         )}
                         <button
-                            onClick={() => onTopicDelete(tab.id, topic.id)}
+                            onClick={() => deleteWithUndo(topic)}
                             className="p-2 rounded-full hover:bg-[var(--color-danger)]/20 sm:opacity-0 sm:group-hover:opacity-100 opacity-40 transition-all mobile-visible"
                         >
                             <Trash2 size={14} className="text-[var(--color-danger)]/80" />
@@ -594,11 +616,16 @@ const TopicList = ({
                     Add
                 </button>
             </div>
+            {quick.label && !newDueDate && (
+                <p className="mt-2 inline-flex items-center gap-1.5 text-[13px] px-2.5 py-1 rounded-full bg-[var(--color-accent-dim)] text-[var(--text-primary)] animate-fade-in">
+                    <CalendarDays size={13} /> {quick.label} — “{quick.name}”
+                </p>
+            )}
             {/* Day circles for the new task: only while typing (leave them = no day) */}
             {(newTopicName.trim() || newDueDate) && (
                 <div className="flex items-center gap-3 animate-fade-in">
                     <span className="hidden sm:inline text-[12px] text-[var(--text-tertiary)] whitespace-nowrap">Day (optional)</span>
-                    <DayPicker value={newDueDate} onChange={(key) => { setNewDueDate(key); inputRef.current?.focus() }} />
+                    <DayPicker value={newDueDate || quick.dueDate} onChange={(key) => { setNewDueDate(key); inputRef.current?.focus() }} />
                 </div>
             )}
 
@@ -655,6 +682,13 @@ const TopicList = ({
                     </div>
                 </section>
             </div>
+
+            {undo && (
+                <div className="undo-toast no-print" role="status">
+                    <span className="truncate">{undo.text}</span>
+                    <button type="button" onClick={() => { clearTimeout(undoTimer.current); undo.run(); setUndo(null) }}>Undo</button>
+                </div>
+            )}
         </div>
     )
 }

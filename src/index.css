@@ -675,3 +675,24 @@ h1, h2, h3 { text-wrap: balance; }
 }
 .coach-input:focus-within { border-color: var(--color-accent); box-shadow: 0 0 0 4px var(--color-accent-glow); }
 @media (max-width: 639px) { .coach-steps { margin-top: 14px; gap: 16px; } }
+
+/* Today card + undo toast */
+.today-strip {
+  padding: 14px 18px 16px; border-radius: 16px;
+  background: var(--surface-1);
+  border: 1px solid var(--border); box-shadow: inset 3px 0 0 var(--color-accent);
+}
+.undo-toast {
+  position: fixed; left: 50%; bottom: calc(150px + env(safe-area-inset-bottom)); z-index: 70;
+  transform: translateX(-50%); max-width: min(92vw, 30rem);
+  display: flex; align-items: center; gap: 14px; padding: 10px 10px 10px 18px; border-radius: 14px;
+  background: var(--text-primary); color: var(--surface-bg); font-size: 15px;
+  box-shadow: 0 12px 32px -12px oklch(0% 0 0 / .45);
+  animation: toast-in 260ms cubic-bezier(.2,.9,.3,1.2) both;
+}
+.undo-toast button { flex-shrink: 0; min-height: 36px; padding: 0 14px; border-radius: 10px; font-weight: 700; color: var(--color-accent-2); }
+.undo-toast button:hover { background: color-mix(in oklch, var(--surface-bg) 12%, transparent); }
+@media (min-width: 640px) { .undo-toast { bottom: 96px; } }
+@keyframes toast-in { from { opacity: 0; transform: translate(-50%, 12px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@media (prefers-reduced-motion: reduce) { .undo-toast { animation: none; } }
+.today-strip .start-orb::after { display: none; }

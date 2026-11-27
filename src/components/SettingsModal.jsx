@@ -10,7 +10,7 @@ import { resendVerification } from '../services/authService'
 
 // ---- small building blocks for the Advanced section ----------------------
 const GroupLabel = ({ children }) => (
-    <p className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-tertiary)] pt-3 pb-1 border-t border-[var(--border-subtle)]">
+    <p className="text-[15px] font-semibold text-[var(--text-primary)] pt-3 pb-1 border-t border-[var(--border-subtle)]">
         {children}
     </p>
 )
@@ -236,7 +236,7 @@ const SettingsModal = ({
                         <div>
                             <div className="flex items-center gap-2 mb-2">
                                 <User size={14} className="text-[var(--text-tertiary)]" />
-                                <span className="text-[11px] font-medium text-[var(--text-tertiary)] uppercase tracking-wider">Your Name</span>
+                                <span className="text-[15px] font-semibold text-[var(--text-primary)]">Your name</span>
                             </div>
                             {editingName ? (
                                 <div className="flex gap-2">
@@ -276,7 +276,7 @@ const SettingsModal = ({
                         <div>
                             <div className="flex items-center gap-2 mb-1">
                                 <BarChart2 size={14} className="text-[var(--text-tertiary)]" />
-                                <span className="text-[11px] font-medium text-[var(--text-tertiary)] uppercase tracking-wider">Your progress</span>
+                                <span className="text-[15px] font-semibold text-[var(--text-primary)]">Your progress</span>
                             </div>
                             <StatsCards
                                 compact
@@ -291,7 +291,7 @@ const SettingsModal = ({
                         <div>
                             <div className="flex items-center gap-2 mb-2">
                                 <Cloud size={14} className="text-[var(--text-tertiary)]" />
-                                <span className="text-[11px] font-medium text-[var(--text-tertiary)] uppercase tracking-wider">Account & Sync</span>
+                                <span className="text-[15px] font-semibold text-[var(--text-primary)]">Account and sync</span>
                             </div>
 
                             {!user ? (
@@ -380,7 +380,7 @@ const SettingsModal = ({
                                 ) : (
                                     <Sun size={14} className="text-[var(--text-tertiary)]" />
                                 )}
-                                <span className="text-[11px] font-medium text-[var(--text-tertiary)] uppercase tracking-wider">Theme</span>
+                                <span className="text-[15px] font-semibold text-[var(--text-primary)]">Theme</span>
                             </div>
                             <div className="flex gap-2">
                                 <button
@@ -410,7 +410,7 @@ const SettingsModal = ({
                         <div>
                             <div className="flex items-center gap-2 mb-2">
                                 <Clock size={14} className="text-[var(--text-tertiary)]" />
-                                <span className="text-[11px] font-medium text-[var(--text-tertiary)] uppercase tracking-wider">Session Timer</span>
+                                <span className="text-[15px] font-semibold text-[var(--text-primary)]">Session length</span>
                             </div>
                             <div className="flex gap-2">
                                 <button
@@ -447,7 +447,7 @@ const SettingsModal = ({
                         <div>
                             <div className="flex items-center gap-2 mb-2">
                                 <Clock size={14} className="text-[var(--text-tertiary)]" />
-                                <span className="text-[11px] font-medium text-[var(--text-tertiary)] uppercase tracking-wider">Exam Countdown</span>
+                                <span className="text-[15px] font-semibold text-[var(--text-primary)]">Exam countdown</span>
                             </div>
                             <div className="space-y-2">
                                 <button
