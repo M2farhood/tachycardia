@@ -46,7 +46,7 @@ const CountdownWidget = ({ targetDate, title = 'Exam', isEnabled }) => {
     const [timeLeft, setTimeLeft] = useState(null)
 
     useEffect(() => {
-        if (!isEnabled || !targetDate) { setTimeLeft(null); return }
+        if (!isEnabled || !targetDate) return undefined // render guard below hides the widget
 
         const calc = () => {
             const diff = +new Date(targetDate) - +new Date()
@@ -59,9 +59,9 @@ const CountdownWidget = ({ targetDate, title = 'Exam', isEnabled }) => {
             }
         }
 
-        setTimeLeft(calc())
+        const first = setTimeout(() => setTimeLeft(calc()), 0)
         const id = setInterval(() => setTimeLeft(calc()), 1000)
-        return () => clearInterval(id)
+        return () => { clearTimeout(first); clearInterval(id) }
     }, [targetDate, isEnabled])
 
     if (!isEnabled || !timeLeft) return null

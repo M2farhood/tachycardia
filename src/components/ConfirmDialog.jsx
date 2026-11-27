@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState } from 'react'
 import { AlertTriangle } from 'lucide-react'
 
 const ConfirmDialog = ({
@@ -14,11 +14,12 @@ const ConfirmDialog = ({
 }) => {
     const [typedValue, setTypedValue] = useState('')
 
-    useEffect(() => {
-        if (!isOpen) {
-            setTypedValue('')
-        }
-    }, [isOpen])
+    // Clear the typed text whenever the dialog closes (reset during render, no effect needed)
+    const [wasOpen, setWasOpen] = useState(isOpen)
+    if (wasOpen !== isOpen) {
+        setWasOpen(isOpen)
+        if (!isOpen) setTypedValue('')
+    }
 
     if (!isOpen) return null
 

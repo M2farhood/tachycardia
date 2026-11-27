@@ -97,6 +97,7 @@ export const useTimer = (session, onComplete, isMuted = false, soundMode = 'chim
         if (session?.isRunning) {
             // Immediately calculate and set time left
             const remaining = calculateTimeLeft()
+            // eslint-disable-next-line react-hooks/set-state-in-effect -- intended: show the true time at once on resume
             setTimeLeft(remaining)
 
             if (remaining <= 0) {
