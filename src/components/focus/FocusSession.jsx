@@ -5,6 +5,7 @@ import {
 } from 'lucide-react'
 import { getSetting } from '../../utils/settingsDefaults'
 import { useRainNoise } from './useRainNoise'
+import PulseRing, { RollingTime } from '../PulseRing'
 
 const fmt = (seconds) => {
     const s = Math.max(0, Math.round(seconds))
@@ -263,17 +264,25 @@ const FocusSession = ({
                                 </p>
                             )}
 
-                            <div
-                                className="font-bold tabular-nums leading-none tracking-tight"
-                                style={{ fontSize: 'clamp(4.5rem, min(27vw, 26vh), 13rem)' }}
-                                aria-live="off"
+                            <PulseRing
+                                fraction={fraction}
+                                isRunning={isRunning}
+                                reduceMotion={reduceMotion}
+                                size={400}
+                                stroke={9}
+                                cssSize="min(82vw, 44vh, 26rem)"
                             >
-                                {fmt(remaining)}
-                            </div>
-
-                            {!isRunning && (
-                                <p className="text-[13px] uppercase tracking-widest text-[var(--text-tertiary)]">Paused</p>
-                            )}
+                                <div
+                                    className="font-bold tabular-nums leading-none tracking-tight"
+                                    style={{ fontSize: 'clamp(3rem, min(16vw, 10vh), 6.5rem)' }}
+                                    aria-live="off"
+                                >
+                                    <RollingTime text={fmt(remaining)} reduceMotion={reduceMotion} />
+                                </div>
+                                <p className={`mt-3 text-[12px] uppercase tracking-[0.2em] ${isRunning ? 'text-accent pulse-label' : 'text-[var(--text-tertiary)]'}`}>
+                                    {isRunning ? 'Focusing' : 'Paused'}
+                                </p>
+                            </PulseRing>
 
                             {showHalfway && (
                                 <div className="w-full rounded-2xl border border-[var(--border)] bg-[var(--surface-1)] px-4 py-3 text-[14px] text-[var(--text-secondary)] text-left">

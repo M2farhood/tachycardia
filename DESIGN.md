@@ -31,3 +31,11 @@ Fonts: Inter (dark), Newsreader (light theme), as already set. Radius: 16 px for
 - A second nav row of big Blocks / Calendar / Tachycardia buttons.
 - Big section title + "Module 1 of N" subtitle repeating the tab name.
 - Hard-coded dark hex backgrounds (light theme turns their text dark → dark-on-dark).
+
+## The timer — the pulse ring (2026-11-27)
+- `src/components/PulseRing.jsx` is the one timer visual, used full-screen (FocusSession), on the floating bar,
+  and as the welcome-screen mark. Gradient arc (`--color-accent` → `--color-accent-2`) drains as time passes; a
+  glowing head rides its end; while running the ring breathes and the head halo pings once a second.
+- Clock digits roll up when they change (`RollingTime`). Ticks only on rings ≥100 px.
+- Quick-start button and "Get Started" are the gradient `.start-orb` with a slow ping.
+- Everything respects the Reduce motion setting and `prefers-reduced-motion`.

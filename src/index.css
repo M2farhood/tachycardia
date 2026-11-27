@@ -25,6 +25,7 @@
   --color-accent:     oklch(62% 0.11 255);
   --color-accent-dim: oklch(38% 0.05 255);
   --color-accent-glow: oklch(62% 0.11 255 / 0.30);
+  --color-accent-2:    oklch(70% 0.12 205);
 
   /* Semantic */
   --color-success: oklch(64% 0.13 150);
@@ -61,6 +62,7 @@
   --color-accent:      oklch(52% 0.13 255);
   --color-accent-dim:  oklch(93% 0.03 255);
   --color-accent-glow: oklch(52% 0.13 255 / 0.22);
+  --color-accent-2:    oklch(58% 0.12 205);
   --color-success: oklch(50% 0.13 150);
   --color-danger:  oklch(53% 0.18 25);
   --on-accent: oklch(99% 0 0);
@@ -133,7 +135,11 @@ body {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  background: var(--surface-bg);
+  background:
+    radial-gradient(1200px 600px at 85% -10%, color-mix(in oklch, var(--color-accent) 10%, transparent), transparent 70%),
+    radial-gradient(900px 500px at -10% 110%, color-mix(in oklch, var(--color-accent-2) 7%, transparent), transparent 70%),
+    var(--surface-bg);
+  background-attachment: fixed;
   min-height: 100vh;
   min-height: 100dvh;
   color: var(--text-primary);
@@ -470,11 +476,60 @@ h1, h2, h3 { text-wrap: balance; }
 }
 /* Section band (DESIGN.md): the progress fill behind the section title. */
 .section-band-fill {
-  background: color-mix(in oklch, var(--color-accent) 24%, transparent);
-  box-shadow: inset -3px 0 0 var(--color-accent);
+  background:
+    linear-gradient(90deg, color-mix(in oklch, var(--color-accent-2) 16%, transparent), color-mix(in oklch, var(--color-accent) 28%, transparent));
+  box-shadow: inset -3px 0 0 var(--color-accent), 6px 0 18px -6px var(--color-accent-glow);
   transition: width 700ms cubic-bezier(.2, .8, .2, 1);
 }
 .section-band-fill[style="width: 0%;"] { box-shadow: none; }
 @media (prefers-reduced-motion: reduce) { .section-band-fill { transition: none; } }
 /* The task line shows focus through its underline turning accent, not a box. */
 .task-line-input:focus, .task-line-input:focus-visible { outline: none !important; box-shadow: none !important; }
+
+/* ---------- Timer: the pulse ring (PulseRing.jsx) ---------- */
+.pulse-ring { position: relative; display: grid; place-items: center; flex-shrink: 0; }
+.pulse-ring > svg { position: absolute; inset: 0; overflow: visible; }
+.pulse-center { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.pulse-track { stroke: var(--border); opacity: .7; }
+.pulse-glow { opacity: .35; }
+.pulse-ticks line { stroke: var(--border); stroke-width: 1.5; stroke-linecap: round; transition: stroke .6s ease; }
+.pulse-ticks line.on { stroke: color-mix(in oklch, var(--color-accent) 55%, var(--border)); }
+.pulse-head-dot { fill: var(--on-accent); }
+.pulse-head-halo { fill: var(--color-accent-glow); }
+.pulse-ring.is-running .pulse-head-halo { animation: pulse-halo 1.2s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+.pulse-ring.is-running .pulse-glow { animation: pulse-beat 2.4s ease-in-out infinite; }
+.pulse-ring.is-running::before {
+  content: ""; position: absolute; inset: 8%; border-radius: 50%;
+  background: radial-gradient(circle, var(--color-accent-glow), transparent 68%);
+  animation: pulse-breathe 4.8s ease-in-out infinite; pointer-events: none;
+}
+.pulse-label { animation: pulse-fade 2.4s ease-in-out infinite; }
+@keyframes pulse-halo { 0% { transform: scale(.6); opacity: .9; } 100% { transform: scale(1.8); opacity: 0; } }
+@keyframes pulse-beat { 0%, 100% { opacity: .25; } 15% { opacity: .6; } 30% { opacity: .3; } 45% { opacity: .5; } }
+@keyframes pulse-breathe { 0%, 100% { transform: scale(.92); opacity: .45; } 50% { transform: scale(1.04); opacity: .9; } }
+@keyframes pulse-fade { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
+
+/* Rolling clock digits: a changed digit slides up into place */
+.rolling-time { display: inline-flex; font-variant-numeric: tabular-nums; overflow: hidden; line-height: 1; padding: .04em 0; }
+.roll-char { display: inline-block; }
+.roll-char.roll-in { animation: roll-in 420ms cubic-bezier(.2, .9, .25, 1.15); }
+.roll-colon { opacity: .55; margin: 0 .02em; }
+@keyframes roll-in { from { transform: translateY(65%); opacity: 0; filter: blur(2px); } to { transform: none; opacity: 1; filter: none; } }
+
+/* Quick-start orb: idle shimmer + press */
+.start-orb {
+  position: relative; transition: transform .2s cubic-bezier(.2,.8,.2,1);
+  background-image: linear-gradient(135deg, var(--color-accent), var(--color-accent-2));
+  box-shadow: 0 8px 24px -6px var(--color-accent-glow);
+}
+.start-orb::after {
+  content: ""; position: absolute; inset: -4px; border-radius: 50%;
+  border: 2px solid var(--color-accent); opacity: 0; animation: orb-ping 2.8s ease-out infinite;
+}
+.start-orb:hover { transform: scale(1.06); }
+.start-orb:active { transform: scale(.94); }
+@keyframes orb-ping { 0% { transform: scale(.9); opacity: .6; } 70%, 100% { transform: scale(1.35); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse-ring::before, .start-orb::after { display: none; }
+}

@@ -1,34 +1,6 @@
 import { Play, Pause, X } from 'lucide-react'
 
-// Animated ring drawn around the play/pause button
-const ProgressRing = ({ progress, isRunning }) => {
-    const r = 27
-    const circumference = 2 * Math.PI * r
-    const offset = circumference * (1 - Math.min(Math.max(progress, 0), 1))
-
-    return (
-        <svg
-            width="58" height="58"
-            viewBox="0 0 58 58"
-            className="absolute inset-0 -m-[5px] pointer-events-none"
-            style={{ transform: 'rotate(-90deg)' }}
-        >
-            {/* Track */}
-            <circle cx="29" cy="29" r={r} fill="none" strokeWidth="2.5"
-                stroke="currentColor" className="text-[var(--border)]" />
-            {/* Progress arc */}
-            <circle
-                cx="29" cy="29" r={r} fill="none" strokeWidth="2.5"
-                stroke="currentColor"
-                className={isRunning ? 'text-accent' : 'text-[var(--text-tertiary)]'}
-                strokeDasharray={circumference}
-                strokeDashoffset={offset}
-                strokeLinecap="round"
-                style={{ transition: 'stroke-dashoffset 1s linear, color 0.3s ease' }}
-            />
-        </svg>
-    )
-}
+import PulseRing, { RollingTime } from './PulseRing'
 
 const FloatingTimer = ({
     isActive,
@@ -46,7 +18,7 @@ const FloatingTimer = ({
             <div className="fixed bottom-6 left-6 z-40 no-print">
                 <button
                     onClick={onStart}
-                    className="w-12 h-12 rounded-full bg-accent flex items-center justify-center shadow-lg hover:opacity-90 transition-opacity"
+                    className="start-orb w-14 h-14 rounded-full bg-accent flex items-center justify-center shadow-lg"
                     title="Start Study Session"
                 >
                     <Play size={20} className="text-on-accent ml-0.5" />
@@ -97,11 +69,14 @@ const FloatingTimer = ({
                             className={`text-[var(--text-primary)] font-bold text-xl sm:text-2xl tabular-nums ${onExpand ? 'cursor-pointer' : ''}`}
                             onClick={onExpand}
                         >
-                            {formattedTime}
+                            <RollingTime text={formattedTime || ''} />
                         </span>
 
                         {/* Button wrapped with the progress ring */}
                         <div className="relative w-12 h-12 flex-shrink-0">
+                            <div className="absolute -inset-[6px] pointer-events-none">
+                                <PulseRing fraction={1 - timeProgress} isRunning={isRunning} size={60} stroke={3} cssSize="100%" />
+                            </div>
                             <button
                                 onClick={onPauseResume}
                                 aria-label={isRunning ? 'Pause' : 'Resume'}
@@ -116,7 +91,7 @@ const FloatingTimer = ({
                                     : <Play  size={20} className="text-on-accent ml-0.5" />
                                 }
                             </button>
-                            <ProgressRing progress={timeProgress} isRunning={isRunning} />
+                            
                         </div>
                     </div>
                 </div>

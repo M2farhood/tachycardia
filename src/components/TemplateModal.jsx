@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { getInitialState } from '../utils/templates'
+import PulseRing from './PulseRing'
 
 const TemplateModal = ({ onSelect, onClose }) => {
     const [phase, setPhase] = useState(0) // 0=icon, 1=title, 2=tagline, 3=button
@@ -26,11 +27,9 @@ const TemplateModal = ({ onSelect, onClose }) => {
                 <div
                     style={{
                         animation: 'scale-in 0.55s cubic-bezier(0.175, 0.885, 0.32, 1.275) both',
-                        fontSize: '3.5rem',
-                        lineHeight: 1,
                     }}
                 >
-                    📚
+                    <PulseRing fraction={0.72} isRunning size={120} stroke={5} />
                 </div>
 
                 {/* App name */}
@@ -73,7 +72,7 @@ const TemplateModal = ({ onSelect, onClose }) => {
                 >
                     <button
                         onClick={handleStart}
-                        className="mt-1 px-8 py-3 rounded-full bg-accent text-on-accent font-semibold text-[15px] tracking-wide hover:opacity-90 active:scale-95 transition-all liquid-press"
+                        className="start-orb mt-1 px-8 py-3 !rounded-full text-on-accent font-semibold text-[15px] tracking-wide"
                     >
                         Get Started
                     </button>
