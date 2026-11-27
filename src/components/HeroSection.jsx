@@ -1,3 +1,4 @@
+import { formatMinutes } from '../utils/week'
 import { useState } from 'react'
 
 /**
@@ -15,7 +16,10 @@ const HeroSection = ({
     globalCompletedCount = 0,
     globalTotalCount = 0,
     todayMinutes = 0,
+    dailyGoalMinutes = 0,
 }) => {
+    const goalMet = dailyGoalMinutes > 0 && todayMinutes >= dailyGoalMinutes
+    const fmt = formatMinutes
     const [showGlobal, setShowGlobal] = useState(false)
 
     const done = showGlobal ? globalCompletedCount : completedCount
@@ -56,10 +60,12 @@ const HeroSection = ({
                 </span>
             </button>
             <p className="mt-2.5 px-1 text-[13px] text-[var(--text-tertiary)] tabular-nums flex items-center gap-2">
-                <span className={`focus-dot ${todayMinutes > 0 ? 'is-on' : ''}`} aria-hidden="true" />
-                {todayMinutes > 0
-                    ? <>Focused today: <span className="text-[var(--text-secondary)] font-medium">{todayMinutes >= 60 ? `${Math.floor(todayMinutes / 60)}h ${todayMinutes % 60}m` : `${todayMinutes} min`}</span></>
-                    : 'No focus time yet today — press ▶ on a task to start.'}
+                <span className={`focus-dot ${goalMet ? 'is-met' : todayMinutes > 0 ? 'is-on' : ''}`} aria-hidden="true" />
+                {dailyGoalMinutes > 0
+                    ? <>Focused today: <span className="text-[var(--text-secondary)] font-medium">{fmt(todayMinutes)} of {fmt(dailyGoalMinutes)}</span>{goalMet ? ' — goal reached 🎉' : ''}</>
+                    : todayMinutes > 0
+                        ? <>Focused today: <span className="text-[var(--text-secondary)] font-medium">{fmt(todayMinutes)}</span></>
+                        : 'No focus time yet today — press ▶ on a task to start.'}
             </p>
         </div>
     )

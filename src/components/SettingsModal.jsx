@@ -6,6 +6,7 @@ import ConfirmDialog from './ConfirmDialog'
 import PrintModal from './PrintModal'
 import PerformanceModal from './PerformanceModal'
 import StatsCards from './StatsCards'
+import WeekChart from './WeekChart'
 import { resendVerification } from '../services/authService'
 
 // ---- small building blocks for the Advanced section ----------------------
@@ -285,6 +286,7 @@ const SettingsModal = ({
                                 totalMinutes={totalMinutes}
                                 dailyGoalMinutes={getSetting(settings, 'dailyGoalMinutes')}
                             />
+                            <WeekChart timeLog={data?.timeLog} />
                         </div>
 
                         {/* Account & Sync Section */}

@@ -26,7 +26,7 @@ const StatsCards = ({
             <div className={`flex items-start gap-0 ${compact ? '[&_.text-3xl]:text-2xl' : 'border-t border-[var(--border-subtle)]'}`}>
                 {/* Streak */}
                 <div className="flex-1 pt-4 pb-3 pr-4">
-                    <p className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-tertiary)] mb-1 flex items-center gap-1.5">
+                    <p className="text-[13px] font-medium text-[var(--text-secondary)] mb-1 flex items-center gap-1.5">
                         <Flame size={12} className="text-[var(--color-accent)]" />
                         Streak
                     </p>
@@ -41,7 +41,7 @@ const StatsCards = ({
 
                 {/* Today */}
                 <div className="flex-1 pt-4 pb-3 px-4">
-                    <p className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-tertiary)] mb-1">
+                    <p className="text-[13px] font-medium text-[var(--text-secondary)] mb-1">
                         Today
                     </p>
                     <p className="text-3xl font-bold text-[var(--text-primary)] tabular-nums leading-none">
@@ -67,7 +67,7 @@ const StatsCards = ({
 
                 {/* Total */}
                 <div className="flex-1 pt-4 pb-3 pl-4">
-                    <p className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-tertiary)] mb-1">
+                    <p className="text-[13px] font-medium text-[var(--text-secondary)] mb-1">
                         Total
                     </p>
                     <p className="text-3xl font-bold text-[var(--text-primary)] tabular-nums leading-none">

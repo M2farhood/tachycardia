@@ -11,7 +11,16 @@ const SegmentControl = ({ tabs, activeTabId, onTabChange, onTabAdd, onTabDelete,
     const searchRef = useRef(null)
 
     const totalTopics = tabs.reduce((s, t) => s + (t.topics?.length || 0), 0)
-    const searchEnabled = totalTopics > 10
+    const searchEnabled = totalTopics > 0
+    const [hit, setHit] = useState(0) // highlighted result
+
+    // "/" or Ctrl/Cmd+K anywhere (App.jsx) opens the search
+    useEffect(() => {
+        const open = () => { setShowSearch(true); setSearchQuery(''); setHit(0) }
+        window.addEventListener('open-task-search', open)
+        return () => window.removeEventListener('open-task-search', open)
+    }, [])
+    const closeSearch = () => { setShowSearch(false); setSearchQuery(''); setHit(0) }
 
     const searchResults = searchQuery.trim().length > 0
         ? tabs.flatMap(tab => tab.topics
@@ -145,25 +154,36 @@ const SegmentControl = ({ tabs, activeTabId, onTabChange, onTabAdd, onTabDelete,
                             <input
                                 ref={searchRef}
                                 value={searchQuery}
-                                onChange={e => setSearchQuery(e.target.value)}
-                                onKeyDown={e => e.key === 'Escape' && (setShowSearch(false), setSearchQuery(''))}
-                                placeholder="Search topics…"
-                                className="w-full bg-[var(--surface-2)] border border-[var(--border)] rounded-xl px-4 py-2 text-sm text-[var(--text-primary)] placeholder-[var(--text-tertiary)] outline-none focus:border-[var(--color-accent)]"
+                                onChange={e => { setSearchQuery(e.target.value); setHit(0) }}
+                                onKeyDown={e => {
+                                    if (e.key === 'Escape') closeSearch()
+                                    else if (e.key === 'ArrowDown') { e.preventDefault(); setHit(h => Math.min(h + 1, searchResults.length - 1)) }
+                                    else if (e.key === 'ArrowUp') { e.preventDefault(); setHit(h => Math.max(h - 1, 0)) }
+                                    else if (e.key === 'Enter' && searchResults[hit]) { onTabChange(searchResults[hit].tab.id); closeSearch() }
+                                }}
+                                onBlur={() => setTimeout(() => !searchQuery && closeSearch(), 150)}
+                                placeholder="Find a task…  (Esc to close)"
+                                aria-label="Find a task"
+                                className="w-full bg-[var(--surface-2)] border border-[var(--border)] rounded-xl px-4 py-2.5 text-[15px] text-[var(--text-primary)] placeholder-[var(--text-tertiary)] outline-none focus:border-[var(--color-accent)]"
                             />
                             {searchResults.length > 0 && (
                                 <div className="absolute left-0 right-0 top-full mt-1.5 surface rounded-xl shadow-xl z-50 overflow-hidden animate-fade-in">
-                                    {searchResults.map(({ tab, topic }) => (
+                                    {searchResults.map(({ tab, topic }, i) => (
                                         <button
                                             key={topic.id}
-                                            onClick={() => { onTabChange(tab.id); setShowSearch(false); setSearchQuery('') }}
-                                            className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-[var(--surface-2)] text-left transition-colors"
+                                            onMouseEnter={() => setHit(i)}
+                                            onClick={() => { onTabChange(tab.id); closeSearch() }}
+                                            className={`w-full flex items-center gap-3 px-4 py-3 text-left transition-colors ${i === hit ? 'bg-[var(--surface-2)]' : ''}`}
                                         >
                                             <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${topic.completed ? 'bg-[var(--color-success)]' : 'bg-[var(--color-accent)]/60'}`} />
-                                            <span className="text-sm text-[var(--text-primary)] truncate flex-1">{topic.name}</span>
-                                            <span className="text-[11px] text-[var(--text-tertiary)] flex-shrink-0">{tab.title}</span>
+                                            <span className={`text-[15px] truncate flex-1 ${topic.completed ? 'text-[var(--text-tertiary)] line-through' : 'text-[var(--text-primary)]'}`}>{topic.name}</span>
+                                            <span className="text-[13px] text-[var(--text-tertiary)] flex-shrink-0">{topic.completed ? 'Done · ' : ''}{tab.title}</span>
                                         </button>
                                     ))}
                                 </div>
+                            )}
+                            {searchQuery.trim() && searchResults.length === 0 && (
+                                <p className="absolute left-0 right-0 top-full mt-1.5 surface rounded-xl px-4 py-3 text-[14px] text-[var(--text-tertiary)] z-50">No task matches “{searchQuery.trim()}”.</p>
                             )}
                         </div>
                     ) : (
@@ -195,6 +215,7 @@ const SegmentControl = ({ tabs, activeTabId, onTabChange, onTabAdd, onTabDelete,
                                             className={`segment-btn liquid-press whitespace-nowrap ${isActive ? 'active' : ''}`}
                                         >
                                             <span className="max-w-[80px] sm:max-w-[100px] truncate text-xs sm:text-sm">{tab.title}</span>
+                                            {(() => { const left = (tab.topics || []).filter(t => !t.completed).length; return left > 0 ? <span className="tab-left" aria-label={`${left} left`}>{left}</span> : null })()}
                                         </button>
                                     )}
 
@@ -245,7 +266,9 @@ const SegmentControl = ({ tabs, activeTabId, onTabChange, onTabAdd, onTabDelete,
                     {/* Search toggle — appears only when > 10 topics */}
                     {searchEnabled && (
                         <button
-                            onClick={() => { setShowSearch(v => !v); setSearchQuery('') }}
+                            onClick={() => (showSearch ? closeSearch() : setShowSearch(true))}
+                            aria-label={showSearch ? 'Close search' : 'Find a task ( / )'}
+                            title="Find a task ( / )"
                             className={`p-2 rounded-xl flex-shrink-0 transition-all ${showSearch ? 'bg-[var(--color-accent)] text-[var(--on-accent)]' : 'text-[var(--text-tertiary)] hover:text-[var(--text-secondary)] hover:bg-[var(--surface-2)]'}`}
                         >
                             {showSearch ? <XIcon size={15} /> : <Search size={15} />}

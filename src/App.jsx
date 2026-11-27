@@ -412,12 +412,14 @@ function App() {
   // 10. Desktop keys: N = new task, Space = start/pause the timer, F = focus mode
   useEffect(() => {
     const onKey = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); window.dispatchEvent(new Event('open-task-search')); return }
       if (e.metaKey || e.ctrlKey || e.altKey) return
       const t = e.target
       if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(t.tagName))) return
       if (document.querySelector('[role="dialog"]') && e.key !== ' ') return
       const k = e.key.toLowerCase()
-      if (k === 'n') { e.preventDefault(); document.querySelector('.task-line-input')?.focus() }
+      if (e.key === '/') { e.preventDefault(); window.dispatchEvent(new Event('open-task-search')) }
+      else if (k === 'n') { e.preventDefault(); document.querySelector('.task-line-input')?.focus() }
       else if (k === 'f') { e.preventDefault(); setIsFocusMode(v => !v) }
       else if (e.key === ' ') { e.preventDefault(); if (data?.timerSession) handleTimerPauseResume(); else handleStartSession() }
     }
@@ -590,6 +592,7 @@ function App() {
 
           <HeroSection
             todayMinutes={todayMinutes}
+            dailyGoalMinutes={Number(getSetting(settings, 'dailyGoalMinutes')) || 0}
             title={currentTab.title}
             completedCount={completedCount}
             totalCount={totalCount}

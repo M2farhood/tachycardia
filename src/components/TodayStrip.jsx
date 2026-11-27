@@ -29,7 +29,7 @@ const TodayStrip = ({ tabs = [], onStart, onOpenTab }) => {
                 {items.slice(0, 4).map(t => (
                     <li key={t.id} className="flex items-baseline gap-2 min-w-0 text-[15px]">
                         <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 translate-y-[-2px] ${t.overdue ? 'bg-[var(--color-danger)]' : 'bg-[var(--color-accent)]'}`} aria-hidden="true" />
-                        <button type="button" onClick={() => onOpenTab?.(t.tabId)} className="truncate text-left hover:underline underline-offset-2">{t.name}</button>
+                        <button type="button" onClick={() => { onOpenTab?.(t.tabId); onStart(t.tabId, t.id) }} className="truncate text-left hover:underline underline-offset-2" title="Start this one">{t.name}</button>
                         <span className="flex-shrink-0 text-[13px] text-[var(--text-tertiary)]">{t.overdue ? 'overdue' : t.section}</span>
                     </li>
                 ))}

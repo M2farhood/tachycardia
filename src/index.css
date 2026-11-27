@@ -696,3 +696,23 @@ h1, h2, h3 { text-wrap: balance; }
 @keyframes toast-in { from { opacity: 0; transform: translate(-50%, 12px); } to { opacity: 1; transform: translate(-50%, 0); } }
 @media (prefers-reduced-motion: reduce) { .undo-toast { animation: none; } }
 .today-strip .start-orb::after { display: none; }
+
+/* Round 4: tasks-left on tabs, goal met, week chart */
+.tab-left {
+  margin-left: 6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px;
+  display: inline-grid; place-items: center; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums;
+  background: color-mix(in oklch, var(--text-tertiary) 18%, transparent); color: var(--text-secondary);
+}
+.segment-btn.active .tab-left { background: color-mix(in oklch, var(--color-accent) 18%, transparent); color: var(--color-accent); }
+.segment-btn { display: inline-flex; align-items: center; }
+.focus-dot.is-met { background: var(--color-success); box-shadow: 0 0 0 3px color-mix(in oklch, var(--color-success) 30%, transparent); }
+.week-bar {
+  width: 100%; max-width: 34px; border-radius: 8px 8px 4px 4px;
+  background: color-mix(in oklch, var(--color-accent) 35%, var(--surface-2));
+  transform-origin: bottom; animation: bar-grow 500ms cubic-bezier(.2,.8,.2,1) both;
+}
+.week-bar.is-today { background: linear-gradient(180deg, var(--color-accent-2), var(--color-accent)); }
+.week-bar.is-empty { height: 0; border-top: 2px dashed var(--border); border-radius: 0; animation: none; }
+.week-bar.is-future.is-empty { opacity: .45; }
+@keyframes bar-grow { from { transform: scaleY(0); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .week-bar { animation: none; } }
