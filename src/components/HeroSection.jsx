@@ -14,6 +14,7 @@ const HeroSection = ({
     totalCount = 0,
     globalCompletedCount = 0,
     globalTotalCount = 0,
+    todayMinutes = 0,
 }) => {
     const [showGlobal, setShowGlobal] = useState(false)
 
@@ -30,19 +31,23 @@ const HeroSection = ({
                 aria-label={`${name}: ${done} of ${total} done, ${percentage} percent. Tap to switch.`}
                 className="section-band relative w-full overflow-hidden rounded-2xl bg-[var(--surface-2)] text-left"
             >
-                {/* The fill — soft tint with a solid leading edge */}
+                {/* Empty: a faint dotted path shows where progress will fill */}
+                {total === 0 && <span aria-hidden="true" className="band-empty-path" />}
+                {/* The fill — soft tint with a solid leading edge; flashes when it grows */}
                 <span
                     aria-hidden="true"
                     className="section-band-fill absolute inset-y-0 left-0"
                     style={{ width: `${percentage}%` }}
-                />
+                >
+                    {percentage > 0 && <span key={done} className="band-edge-flash" />}
+                </span>
                 <span className="relative flex items-center justify-between gap-4 px-5 sm:px-7 py-5 sm:py-6">
                     <span className="min-w-0">
                         <span className="block truncate text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text-primary)]">
                             {name}
                         </span>
                         <span className="block mt-1 text-[13px] sm:text-[14px] text-[var(--text-secondary)] tabular-nums">
-                            {total === 0 ? 'No tasks yet' : `${done} of ${total} done`}
+                            {total === 0 ? 'Your progress fills this band' : `${done} of ${total} done`}
                         </span>
                     </span>
                     <span className="flex-shrink-0 text-4xl sm:text-5xl font-bold tracking-tight text-[var(--text-primary)] tabular-nums">
@@ -50,6 +55,12 @@ const HeroSection = ({
                     </span>
                 </span>
             </button>
+            <p className="mt-2.5 px-1 text-[13px] text-[var(--text-tertiary)] tabular-nums flex items-center gap-2">
+                <span className={`focus-dot ${todayMinutes > 0 ? 'is-on' : ''}`} aria-hidden="true" />
+                {todayMinutes > 0
+                    ? <>Focused today: <span className="text-[var(--text-secondary)] font-medium">{todayMinutes >= 60 ? `${Math.floor(todayMinutes / 60)}h ${todayMinutes % 60}m` : `${todayMinutes} min`}</span></>
+                    : 'No focus time yet today — press ▶ on a task to start.'}
+            </p>
         </div>
     )
 }

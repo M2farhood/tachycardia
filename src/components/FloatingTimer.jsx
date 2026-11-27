@@ -15,7 +15,7 @@ const FloatingTimer = ({
 }) => {
     if (!isActive) {
         return (
-            <div className="fixed bottom-6 left-6 z-40 no-print">
+            <div className="fixed bottom-[calc(80px+env(safe-area-inset-bottom))] sm:bottom-6 left-5 sm:left-6 z-40 no-print">
                 <button
                     onClick={onStart}
                     className="start-orb w-14 h-14 rounded-full bg-accent flex items-center justify-center shadow-lg"
@@ -28,7 +28,7 @@ const FloatingTimer = ({
     }
 
     return (
-        <div className="fixed bottom-6 left-4 right-4 z-40 no-print" style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
+        <div className="fixed bottom-[calc(76px+env(safe-area-inset-bottom))] sm:bottom-6 left-3 right-3 sm:left-4 sm:right-4 z-40 no-print">
             <div className="floating-bar rounded-2xl overflow-hidden animate-slide-up max-w-lg mx-auto">
                 {/* Thin top progress track */}
                 <div

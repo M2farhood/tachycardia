@@ -533,3 +533,82 @@ h1, h2, h3 { text-wrap: balance; }
 @media (prefers-reduced-motion: reduce) {
   .pulse-ring::before, .start-orb::after { display: none; }
 }
+
+/* ---------- UX round 2026-11-28 ---------- */
+/* Phone bottom tab bar (Header.jsx) */
+.bottom-tabs {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 45;
+  display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
+  padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+  background: color-mix(in oklch, var(--surface-1) 86%, transparent);
+  backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+  border-top: 1px solid var(--border-subtle);
+}
+.bottom-tab {
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  min-height: 52px; justify-content: center; border-radius: 12px;
+  font-size: 11px; font-weight: 500; color: var(--text-tertiary);
+  transition: color .2s ease;
+}
+.bottom-tab-icon { display: grid; place-items: center; width: 44px; height: 26px; border-radius: 999px; transition: background .25s ease, transform .25s cubic-bezier(.2,.9,.3,1.3); }
+.bottom-tab.is-active { color: var(--text-primary); }
+.bottom-tab.is-active .bottom-tab-icon { background: color-mix(in oklch, var(--color-accent) 22%, transparent); color: var(--color-accent); transform: scale(1.06); }
+.bottom-tab:active .bottom-tab-icon { transform: scale(.92); }
+@media (max-width: 639px) { body { padding-bottom: calc(150px + env(safe-area-inset-bottom)); } }
+
+/* Glass buttons on the focus screen */
+.glass-btn {
+  background: color-mix(in oklch, var(--surface-1) 38%, transparent);
+  border: 1px solid color-mix(in oklch, var(--text-primary) 12%, transparent);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+}
+.glass-btn:hover { background: color-mix(in oklch, var(--surface-1) 58%, transparent); }
+
+/* Session grows out of the play button that started it */
+.session-grow { animation: session-grow 520ms cubic-bezier(.2,.8,.2,1) both; }
+@keyframes session-grow {
+  from { clip-path: circle(24px at var(--ox) var(--oy)); }
+  to   { clip-path: circle(150% at var(--ox) var(--oy)); }
+}
+
+/* Finished session */
+.finish-ring { animation: finish-pop 600ms cubic-bezier(.2,.9,.3,1.25) both; }
+.finish-check { animation: finish-pop 500ms 250ms cubic-bezier(.2,.9,.3,1.4) both; }
+@keyframes finish-pop { from { transform: scale(.7); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* Band: empty dotted path, flash at the edge when progress grows */
+.band-empty-path {
+  position: absolute; left: 1.25rem; right: 1.25rem; bottom: 12px; height: 0;
+  border-top: 2px dashed color-mix(in oklch, var(--color-accent) 35%, transparent);
+  opacity: .8;
+}
+.band-edge-flash {
+  position: absolute; right: -10px; top: 0; bottom: 0; width: 24px;
+  background: radial-gradient(closest-side, var(--color-accent-glow), transparent);
+  animation: edge-flash 900ms ease-out both;
+}
+@keyframes edge-flash { 0% { opacity: 0; transform: scaleY(.6); } 30% { opacity: 1; transform: scaleY(1.3); } 100% { opacity: 0; transform: scaleY(1); } }
+.focus-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--border); flex-shrink: 0; }
+.focus-dot.is-on { background: var(--color-accent); box-shadow: 0 0 0 3px var(--color-accent-glow); }
+
+/* Finishing a task: tick draws, row slides away */
+.tick-draw { stroke-dasharray: 24; stroke-dashoffset: 24; animation: tick-draw 280ms 40ms ease-out forwards; }
+@keyframes tick-draw { to { stroke-dashoffset: 0; } }
+.custom-checkbox.checked { animation: check-pop 300ms cubic-bezier(.2,.9,.3,1.4); }
+@keyframes check-pop { 50% { transform: scale(1.18); } }
+.row-leaving > .topic-item { animation: row-leave 420ms cubic-bezier(.5,0,.75,0) 120ms forwards; }
+@keyframes row-leave { to { transform: translateX(28px); opacity: 0; } }
+
+/* Swipe rows on phones */
+.swipe-row { overflow: hidden; }
+.swipe-row > .topic-item { position: relative; z-index: 1; transform: translateX(var(--swipe, 0px)); transition: transform 220ms cubic-bezier(.2,.8,.2,1); }
+.swipe-row[data-swipe] > .topic-item { transition: none; background: var(--surface-bg); border-radius: 12px 0 0 12px; }
+.swipe-hint { position: absolute; inset: 0; display: none; align-items: center; gap: 6px; padding: 0 18px; font-size: 14px; font-weight: 600; color: var(--on-accent); }
+.swipe-row[data-swipe="right"] .swipe-hint-done { display: flex; background: var(--color-success); }
+.swipe-row[data-swipe="left"] .swipe-hint-delete { display: flex; justify-content: flex-end; background: var(--color-danger); }
+
+@media (prefers-reduced-motion: reduce) {
+  .session-grow, .finish-ring, .finish-check, .band-edge-flash, .row-leaving > .topic-item { animation: none; }
+  .tick-draw { stroke-dashoffset: 0; animation: none; }
+}
+@media (min-width: 640px) { .bottom-tabs { display: none; } }

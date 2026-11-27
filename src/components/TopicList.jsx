@@ -72,8 +72,44 @@ const TopicList = ({
         }
     }
 
+    const [leavingId, setLeavingId] = useState(null)
+    // 9. swipe a row on phones: right = done, left = delete
+    const swipe = useRef(null)
+    const onSwipeStart = (e, topic) => {
+        if (editingId === topic.id) return
+        const t = e.touches[0]
+        swipe.current = { x: t.clientX, y: t.clientY, dx: 0, el: e.currentTarget, lock: null }
+    }
+    const onSwipeMove = (e) => {
+        const sw = swipe.current
+        if (!sw) return
+        const t = e.touches[0]
+        const dx = t.clientX - sw.x, dy = t.clientY - sw.y
+        if (!sw.lock) sw.lock = Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) ? 'x' : (Math.abs(dy) > 8 ? 'y' : null)
+        if (sw.lock !== 'x') return
+        sw.dx = dx
+        sw.el.style.setProperty('--swipe', `${dx}px`)
+        sw.el.dataset.swipe = dx > 0 ? 'right' : 'left'
+    }
+    const onSwipeEnd = (topic) => {
+        const sw = swipe.current
+        swipe.current = null
+        if (!sw) return
+        sw.el.style.setProperty('--swipe', '0px')
+        delete sw.el.dataset.swipe
+        if (sw.dx > 90 && !topic.completed) handleToggleComplete(topic)
+        else if (sw.dx > 90 && topic.completed) handleToggleComplete(topic)
+        else if (sw.dx < -110) onTopicDelete(tab.id, topic.id)
+    }
     const handleToggleComplete = (topic) => {
         const completing = !topic.completed
+        if (completing && !topic.__go) {
+            // let the tick draw and the row slide out before it moves to Done
+            if (leavingId === topic.id) return
+            setLeavingId(topic.id)
+            setTimeout(() => { setLeavingId(null); handleToggleComplete({ ...topic, __go: true }) }, 420)
+            return
+        }
         onTopicUpdate(tab.id, topic.id, {
             completed: completing,
             completedAt: completing ? new Date().toISOString() : null,
@@ -220,7 +256,15 @@ const TopicList = ({
         const subtaskProgress = getSubtaskProgress(topic)
 
         return (
-            <div key={topic.id} className="flex flex-col border-b border-[var(--border-subtle)]">
+            <div
+                key={topic.id}
+                className={`swipe-row relative flex flex-col border-b border-[var(--border-subtle)] ${leavingId === topic.id ? 'row-leaving' : ''}`}
+                onTouchStart={(e) => onSwipeStart(e, topic)}
+                onTouchMove={onSwipeMove}
+                onTouchEnd={() => onSwipeEnd(topic)}
+            >
+                <div className="swipe-hint swipe-hint-done" aria-hidden="true"><Check size={18} /> Done</div>
+                <div className="swipe-hint swipe-hint-delete" aria-hidden="true">Delete <Trash2 size={16} /></div>
                 <div
                     draggable
                     onDragStart={(e) => handleDragStart(e, index)}
@@ -251,9 +295,14 @@ const TopicList = ({
                     {/* Checkbox */}
                     <button
                         onClick={() => handleToggleComplete(topic)}
-                        className={`custom-checkbox flex-shrink-0 ${topic.completed ? 'checked' : ''}`}
+                        aria-label={topic.completed ? 'Mark as not done' : 'Mark as done'}
+                        className={`custom-checkbox flex-shrink-0 ${topic.completed || leavingId === topic.id ? 'checked' : ''}`}
                     >
-                        {topic.completed && <Check size={16} className="text-on-accent" />}
+                        {(topic.completed || leavingId === topic.id) && (
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" className="text-on-accent" aria-hidden="true">
+                                <path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className={leavingId === topic.id ? 'tick-draw' : ''} />
+                            </svg>
+                        )}
                     </button>
 
                     {/* Topic Content */}
@@ -428,7 +477,8 @@ const TopicList = ({
                     <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0">
                         {!topic.completed && (
                             <button
-                                onClick={() => onTimerStart(tab.id, topic.id)}
+                                onClick={(e) => { window.__sessionOrigin = { x: e.clientX, y: e.clientY }; onTimerStart(tab.id, topic.id) }}
+                                aria-label={`Start timer for ${topic.name}`}
                                 className={`p-2 rounded-full transition-all mobile-visible ${isActive
                                     ? 'bg-accent ring-2 ring-accent ring-opacity-50'
                                     : 'hover:bg-[var(--surface-2)] sm:opacity-0 sm:group-hover:opacity-100 opacity-60'
@@ -531,7 +581,7 @@ const TopicList = ({
                     value={newTopicName}
                     onChange={(e) => setNewTopicName(e.target.value)}
                     onKeyDown={(e) => e.key === 'Enter' && handleAddTopic()}
-                    placeholder="Type a task and press Enter"
+                    placeholder="Add a task…"
                     autoFocus={tab.topics.length === 0}
                     aria-label="New task"
                     className="task-line-input flex-1 min-w-0 bg-transparent py-4 text-[17px] text-[var(--text-primary)] placeholder-[var(--text-tertiary)] focus:outline-none"
@@ -559,9 +609,22 @@ const TopicList = ({
                     </h3>
                     <div className="border-t border-[var(--border-subtle)]">
                         {todoCount > 0 ? rows(false) : (
-                            <p className="py-6 text-[14px] text-[var(--text-tertiary)]">
-                                {tab.topics.length === 0 ? 'Nothing here yet — type your first task above.' : 'All clear. Nice work.'}
-                            </p>
+                            tab.topics.length === 0 ? (
+                                <div className="py-6">
+                                    <p className="text-[14px] text-[var(--text-secondary)]">Start with something small. Tap one to fill it in:</p>
+                                    <div className="mt-3 flex flex-wrap gap-2">
+                                        {['Read 10 pages', 'Review yesterday’s notes', 'Plan tomorrow'].map(s => (
+                                            <button key={s} type="button"
+                                                onClick={() => { setNewTopicName(s); inputRef.current?.focus() }}
+                                                className="min-h-10 px-3.5 rounded-full border border-dashed border-[var(--border)] text-[14px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--color-accent)] transition-colors">
+                                                + {s}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                            ) : (
+                                <p className="py-6 text-[14px] text-[var(--text-secondary)]">All clear. Nice work — add the next thing above, or take a break.</p>
+                            )
                         )}
                     </div>
                 </section>
@@ -582,7 +645,10 @@ const TopicList = ({
                     </div>
                     <div className="border-t border-[var(--border-subtle)]">
                         {doneCount === 0 ? (
-                            <p className="py-6 text-[14px] text-[var(--text-tertiary)]">Finished tasks land here.</p>
+                            <div className="py-5 flex items-center gap-3 opacity-60" aria-label="No finished tasks yet">
+                                <span className="w-7 h-7 rounded-full border-2 border-dashed border-[var(--border)] flex-shrink-0" />
+                                <span className="text-[14px] text-[var(--text-tertiary)]">Tick a task and it lands here.</span>
+                            </div>
                         ) : hiding ? (
                             <p className="py-6 text-[14px] text-[var(--text-tertiary)]">{doneCount} finished {doneCount === 1 ? 'task' : 'tasks'} hidden.</p>
                         ) : rows(true)}

@@ -408,6 +408,22 @@ function App() {
     }
   }, [currentTab, handleTimerStart])
 
+  // 10. Desktop keys: N = new task, Space = start/pause the timer, F = focus mode
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return
+      const t = e.target
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(t.tagName))) return
+      if (document.querySelector('[role="dialog"]') && e.key !== ' ') return
+      const k = e.key.toLowerCase()
+      if (k === 'n') { e.preventDefault(); document.querySelector('.task-line-input')?.focus() }
+      else if (k === 'f') { e.preventDefault(); setIsFocusMode(v => !v) }
+      else if (e.key === ' ') { e.preventDefault(); if (data?.timerSession) handleTimerPauseResume(); else handleStartSession() }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [data?.timerSession, handleTimerPauseResume, handleStartSession])
+
   const handleTabDelete = useCallback((tabId) => {
     deleteTab(tabId)
     if (activeTabId === tabId && data?.tabs) {
@@ -572,6 +588,7 @@ function App() {
           </div>
 
           <HeroSection
+            todayMinutes={todayMinutes}
             title={currentTab.title}
             completedCount={completedCount}
             totalCount={totalCount}

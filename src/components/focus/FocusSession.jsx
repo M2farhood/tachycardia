@@ -29,7 +29,7 @@ const ANSWERS = {
 }
 
 const ghostBtn =
-    'inline-flex items-center justify-center gap-2 min-h-11 px-4 rounded-xl border border-[var(--border)] bg-[var(--surface-1)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-2)] text-[14px] transition-colors'
+    'glass-btn inline-flex items-center justify-center gap-2 min-h-11 px-4 rounded-xl text-[var(--text-secondary)] hover:text-[var(--text-primary)] text-[14px] transition-colors'
 const primaryBtn =
     'inline-flex items-center justify-center gap-2 min-h-12 px-6 rounded-xl bg-[var(--color-accent)] text-on-accent font-semibold text-[15px] hover:opacity-90 transition-opacity'
 
@@ -188,6 +188,13 @@ const FocusSession = ({
     }, [phase, breakMinutes])
     const breakOver = breakEndsAt !== null && breakLeft <= 0
 
+    // 8. the session grows out of the play button that started it
+    const [origin] = useState(() => {
+        const o = typeof window !== 'undefined' ? window.__sessionOrigin : null
+        if (typeof window !== 'undefined') window.__sessionOrigin = null
+        return o ? { '--ox': `${o.x}px`, '--oy': `${o.y}px` } : { '--ox': '50%', '--oy': '50%' }
+    })
+
     const drainStyle = {
         height: `${fraction * 100}%`,
         transition: reduceMotion ? 'none' : 'height 1s linear',
@@ -195,7 +202,8 @@ const FocusSession = ({
 
     return (
         <div
-            className="fixed inset-0 z-[80] flex flex-col overflow-hidden bg-[var(--surface-bg)] text-[var(--text-primary)]"
+            className={`fixed inset-0 z-[80] flex flex-col overflow-hidden bg-[var(--surface-bg)] text-[var(--text-primary)] ${reduceMotion ? '' : 'session-grow'}`}
+            style={origin}
             role="dialog"
             aria-label="Focus session"
         >
@@ -406,14 +414,16 @@ const FocusSession = ({
 
                     {phase === 'done' && (
                         <>
-                            <div className="w-14 h-14 rounded-full bg-[var(--color-success)] text-on-accent flex items-center justify-center">
-                                <Check size={28} />
+                            <div className="finish-ring">
+                                <PulseRing fraction={1} isRunning={!reduceMotion} reduceMotion={reduceMotion} size={240} stroke={8} cssSize="min(60vw, 30vh, 15rem)">
+                                    <Check size={30} className="text-accent finish-check" />
+                                    <div className="mt-1 text-4xl sm:text-5xl font-bold tabular-nums leading-none">{minutesCounted}</div>
+                                    <div className="mt-1 text-[12px] uppercase tracking-[0.2em] text-[var(--text-tertiary)]">min focused</div>
+                                </PulseRing>
                             </div>
                             <div>
                                 <h2 className="text-3xl sm:text-4xl font-bold">Nice work.</h2>
-                                <p className="mt-2 text-[var(--text-secondary)]">
-                                    {minutesCounted} minute{minutesCounted === 1 ? '' : 's'} counted{label ? ` on “${label}”` : ''}.
-                                </p>
+                                {label && <p className="mt-2 text-[var(--text-secondary)]">That was “{label}”.</p>}
                             </div>
 
                             {bodyDouble && (

@@ -52,6 +52,17 @@ const Header = ({
             : 'bg-[var(--surface-2)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
         }`
 
+    const allViews = [
+        ...views.map(v => ({ ...v, active: activeView === v.id, onClick: () => onViewChange(activeView === v.id ? null : v.id) })),
+        { id: 'focus', label: 'Focus', icon: <Brain size={16} />, active: isFocusMode, onClick: onToggleFocus },
+    ]
+    // desktop: icon + word in one pill
+    const pill = (active) =>
+        `inline-flex items-center gap-2 h-9 px-3.5 rounded-full text-[14px] font-medium liquid-press transition-colors ${active
+            ? 'bg-[var(--color-accent)] text-[var(--on-accent)]'
+            : 'bg-[var(--surface-2)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+        }`
+
     return (
         <>
             <header className="px-4 sm:px-6 pt-6 pb-3 no-print">
@@ -63,31 +74,13 @@ const Header = ({
 
                     {/* Right side - view switches, focus, avatar */}
                     <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0">
-                        {views.map(({ id, label, icon }) => {
-                            const active = activeView === id
-                            return (
-                                <button
-                                    key={id}
-                                    onClick={() => onViewChange(active ? null : id)}
-                                    aria-label={label}
-                                    aria-pressed={active}
-                                    title={label}
-                                    className={circle(active)}
-                                >
-                                    {icon}
+                        <nav className="hidden sm:flex items-center gap-2" aria-label="Views">
+                            {allViews.map(v => (
+                                <button key={v.id} onClick={v.onClick} aria-pressed={v.active} className={pill(v.active)}>
+                                    {v.icon}{v.label}
                                 </button>
-                            )
-                        })}
-
-                        <button
-                            onClick={onToggleFocus}
-                            aria-label={isFocusMode ? 'Exit Focus Mode' : 'Focus Mode'}
-                            aria-pressed={isFocusMode}
-                            title={isFocusMode ? 'Exit Focus Mode' : 'Focus Mode'}
-                            className={circle(isFocusMode)}
-                        >
-                            <Brain size={16} />
-                        </button>
+                            ))}
+                        </nav>
 
                         {/* User Avatar — tap to open Settings */}
                         <button
@@ -101,6 +94,16 @@ const Header = ({
                     </div>
                 </div>
             </header>
+
+            {/* Phones: the views live in a bottom tab bar, with their names */}
+            <nav className="bottom-tabs sm:hidden no-print" aria-label="Views">
+                {allViews.map(v => (
+                    <button key={v.id} onClick={v.onClick} aria-pressed={v.active} className={`bottom-tab ${v.active ? 'is-active' : ''}`}>
+                        <span className="bottom-tab-icon">{v.icon}</span>
+                        <span>{v.label === 'Tachycardia' ? 'Coach' : v.label}</span>
+                    </button>
+                ))}
+            </nav>
 
             <SettingsModal
                 isOpen={showSettings}
