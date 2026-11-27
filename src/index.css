@@ -612,3 +612,66 @@ h1, h2, h3 { text-wrap: balance; }
   .tick-draw { stroke-dashoffset: 0; animation: none; }
 }
 @media (min-width: 640px) { .bottom-tabs { display: none; } }
+
+/* ---------- Tachycardia coach (CoachAvatar, FocusFlow, TachycardiaTab) ---------- */
+.coach-avatar {
+  position: relative; display: inline-grid; place-items: center; flex-shrink: 0; border-radius: 50%;
+  color: var(--on-accent);
+  background: radial-gradient(circle at 30% 25%, var(--color-accent-2), var(--color-accent) 70%);
+  box-shadow: 0 6px 20px -6px var(--color-accent-glow);
+}
+.coach-avatar::after {
+  content: ""; position: absolute; inset: -5px; border-radius: 50%;
+  border: 2px solid var(--color-accent); opacity: 0; animation: coach-ring 2.4s ease-out infinite;
+}
+.coach-avatar.is-quiet::after { display: none; }
+.coach-avatar.is-quiet { box-shadow: none; }
+.coach-avatar-heart { animation: coach-beat 1.6s ease-in-out infinite; }
+.coach-avatar.is-busy .coach-avatar-heart { animation-duration: .7s; }
+.coach-avatar.is-busy::after { animation-duration: .9s; }
+@keyframes coach-beat { 0%, 40%, 100% { transform: scale(1); } 12% { transform: scale(1.18); } 26% { transform: scale(1.06); } }
+@keyframes coach-ring { 0% { transform: scale(.85); opacity: .55; } 80%, 100% { transform: scale(1.35); opacity: 0; } }
+
+.ecg-trace path {
+  fill: none; stroke: var(--color-accent); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round;
+  stroke-dasharray: 150; stroke-dashoffset: 150; animation: ecg-run 1.3s linear infinite;
+}
+@keyframes ecg-run { 0% { stroke-dashoffset: 150; opacity: 1; } 70% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+
+.coach-msg { animation: coach-in 380ms cubic-bezier(.2,.8,.2,1) both; }
+@keyframes coach-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.coach-stagger > * { animation: coach-in 360ms cubic-bezier(.2,.8,.2,1) both; }
+.coach-stagger > *:nth-child(2) { animation-delay: 70ms; }
+.coach-stagger > *:nth-child(3) { animation-delay: 140ms; }
+.coach-stagger > *:nth-child(4) { animation-delay: 210ms; }
+.coach-stagger > *:nth-child(n+5) { animation-delay: 280ms; }
+.coach-chip { transition: border-color .2s ease, transform .2s cubic-bezier(.2,.8,.2,1), background .2s ease; }
+.coach-chip:hover { transform: translateY(-1px); background: color-mix(in oklch, var(--color-accent) 7%, var(--surface-1)); }
+.coach-chip:active { transform: scale(.98); }
+
+/* Newsreader (light theme) is thin at reading sizes: a little more weight for the coach */
+.light-theme .coach-msg { font-weight: 450; }
+
+@media (prefers-reduced-motion: reduce) {
+  .coach-avatar::after, .coach-avatar-heart, .ecg-trace path, .coach-msg, .coach-stagger > * { animation: none; }
+  .ecg-trace path { stroke-dashoffset: 0; }
+}
+
+/* Coach: one question at a time */
+.coach-steps { display: flex; justify-content: center; gap: 22px; margin: 4px auto 0; padding: 0 20px; list-style: none; font-size: 13px; color: var(--text-tertiary); }
+.coach-steps li { display: inline-flex; align-items: center; gap: 7px; transition: color .3s ease; }
+.coach-step-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border); transition: background .3s ease, box-shadow .3s ease; }
+.coach-steps li.is-done { color: var(--text-secondary); }
+.coach-steps li.is-done .coach-step-dot { background: var(--color-accent); }
+.coach-steps li.is-now { color: var(--text-primary); font-weight: 600; }
+.coach-steps li.is-now .coach-step-dot { background: var(--color-accent); box-shadow: 0 0 0 4px var(--color-accent-glow); }
+.coach-trail-toggle { font-size: 14px; color: var(--text-tertiary); text-decoration: underline; text-underline-offset: 3px; }
+.coach-trail-toggle:hover { color: var(--text-primary); }
+.coach-say { text-wrap: pretty; letter-spacing: -0.005em; }
+.coach-answer { font-size: 17px; min-height: 52px; padding-left: 20px; padding-right: 20px; }
+.coach-input {
+  border: 1px solid var(--border); background: var(--surface-1); border-radius: 18px;
+  box-shadow: 0 8px 28px -14px oklch(0% 0 0 / .25); transition: border-color .2s ease, box-shadow .2s ease;
+}
+.coach-input:focus-within { border-color: var(--color-accent); box-shadow: 0 0 0 4px var(--color-accent-glow); }
+@media (max-width: 639px) { .coach-steps { margin-top: 14px; gap: 16px; } }

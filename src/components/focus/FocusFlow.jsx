@@ -2,6 +2,7 @@ import { useState, useRef, useEffect, useMemo } from 'react'
 import { useAIConsent } from '../../hooks/useAIConsent'
 import AIConsentCard from '../AIConsentCard'
 import { X, Send, Heart, ArrowRight, Check, RefreshCw, Loader2, Plus } from 'lucide-react'
+import CoachAvatar from './CoachAvatar'
 import { sendFocus, splitOptions, isAIAvailable } from '../../services/aiService'
 import { normalizeCall } from '../../utils/aiActions'
 import { localDateKey, addDays, parseLocalDateKey } from '../../utils/dateKeys'
@@ -14,11 +15,11 @@ const STARTERS = [
 const MINUTE_CHOICES = [10, 15, 25]
 
 const primaryBtn =
-    'inline-flex items-center justify-center gap-2 min-h-12 px-6 rounded-xl bg-[var(--color-accent)] text-on-accent font-semibold text-[15px] hover:opacity-90 transition-opacity disabled:opacity-40'
+    'inline-flex items-center justify-center gap-2 min-h-12 px-6 rounded-xl bg-[var(--color-accent)] text-on-accent font-semibold text-[17px] hover:opacity-90 transition-opacity disabled:opacity-40'
 const ghostBtn =
-    'inline-flex items-center justify-center gap-2 min-h-11 px-4 rounded-xl border border-[var(--border)] bg-[var(--surface-1)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-2)] text-[14px] transition-colors'
+    'inline-flex items-center justify-center gap-2 min-h-11 px-4 rounded-xl border border-[var(--border)] bg-[var(--surface-1)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-2)] text-[16px] transition-colors'
 const chipBtn =
-    'min-h-11 px-4 py-2 rounded-2xl border border-[var(--border)] bg-[var(--surface-1)] text-[var(--text-primary)] text-[14px] text-left hover:border-[var(--color-accent)] transition-colors disabled:opacity-50'
+    'coach-chip min-h-12 px-5 py-2.5 rounded-2xl border border-[var(--border)] bg-[var(--surface-1)] text-[var(--text-primary)] text-[16px] text-left hover:border-[var(--color-accent)] transition-colors disabled:opacity-50'
 
 const errorText = (err) => {
     switch (err?.code) {
@@ -92,6 +93,13 @@ const FocusFlow = ({
     )
     const lastAssistant = shown.length && shown[shown.length - 1].role === 'assistant' ? shown[shown.length - 1] : null
     const lastOptions = lastAssistant && !card ? splitOptions(lastAssistant.content).options : []
+    // One-question view: the latest exchange is shown big, everything before it folds away.
+    const [showTrail, setShowTrail] = useState(false)
+    const lastUserIdx = shown.map((m) => m.role).lastIndexOf('user')
+    const lastUser = lastUserIdx >= 0 ? shown[lastUserIdx] : null
+    const lastCoachText = lastAssistant ? splitOptions(lastAssistant.content).text : ''
+    const earlier = lastUserIdx > 0 ? shown.slice(0, lastUserIdx) : []
+    const stage = card ? 2 : shown.length ? 1 : 0
 
     const run = async (messages) => {
         setBusy(true)
@@ -155,9 +163,12 @@ const FocusFlow = ({
     return (
         <div className="fixed inset-0 z-[60] flex flex-col bg-[var(--surface-bg)] text-[var(--text-primary)]" role="dialog" aria-label="Focus mode">
             <div className="flex items-center justify-between gap-2 px-3 pt-3 sm:px-6 sm:pt-5">
-                <div className="flex items-center gap-2 text-[13px] text-[var(--text-tertiary)]">
-                    <Heart size={16} className="text-accent" fill="currentColor" />
-                    Focus
+                <div className="flex items-center gap-3">
+                    <CoachAvatar busy={busy} size={44} />
+                    <div className="leading-tight">
+                        <p className="text-[17px] font-semibold text-[var(--text-primary)]">Tachycardia</p>
+                        <p className="text-[13px] text-[var(--text-tertiary)]">{busy ? 'thinking…' : 'here with you'}</p>
+                    </div>
                 </div>
                 <button type="button" onClick={onExit} className={ghostBtn} aria-label="Leave focus mode">
                     <X size={18} />
@@ -166,13 +177,24 @@ const FocusFlow = ({
             </div>
 
             {mode === 'talk' ? (
-                <div className="flex-1 min-h-0 flex flex-col max-w-2xl w-full mx-auto">
-                    <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto px-5 py-6 flex flex-col gap-4">
-                        {shown.length === 0 && (
+                <div className="flex-1 min-h-0 flex flex-col max-w-3xl w-full mx-auto">
+                    {/* Where we are: unload → choose → start */}
+                    <ol className="coach-steps" aria-label="Where we are">
+                        {['Unload', 'Choose', 'Start'].map((label, i) => (
+                            <li key={label} className={i < stage ? 'is-done' : i === stage ? 'is-now' : ''}>
+                                <span className="coach-step-dot" aria-hidden="true" />
+                                <span>{label}</span>
+                            </li>
+                        ))}
+                    </ol>
+
+                    <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto px-5 sm:px-8 py-6 flex flex-col gap-6">
+                        {shown.length === 0 && !busy && (
                             <div className="my-auto text-center">
-                                <h1 className="text-3xl sm:text-4xl font-bold mb-2">What’s on your mind?</h1>
-                                <p className="text-[var(--text-secondary)] mb-6">No pressure. We’ll find one small thing to start with.</p>
-                                <div className="flex flex-col gap-2 items-stretch">
+                                <div className="flex justify-center mb-5"><CoachAvatar size={84} /></div>
+                                <h1 className="text-3xl sm:text-5xl font-bold mb-3">What’s on your mind?</h1>
+                                <p className="text-[18px] text-[var(--text-secondary)] mb-7">No pressure. We’ll find one small thing to start with.</p>
+                                <div className="flex flex-col gap-2.5 items-stretch max-w-md mx-auto coach-stagger">
                                     {STARTERS.map((s) => (
                                         <button key={s.id} type="button" className={chipBtn} onClick={() => pickStarter(s)} disabled={busy}>
                                             {s.label}
@@ -182,28 +204,56 @@ const FocusFlow = ({
                             </div>
                         )}
 
-                        {shown.map((m, i) => {
-                            const isUser = m.role === 'user'
-                            const text = isUser ? m.content : splitOptions(m.content).text
-                            if (!text) return null
-                            return (
-                                <div key={i} className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}>
-                                    <div
-                                        className={`max-w-[88%] rounded-2xl px-4 py-3 text-[15px] leading-relaxed whitespace-pre-wrap break-words ${
-                                            isUser
-                                                ? 'bg-[var(--color-accent)] text-on-accent'
-                                                : 'bg-[var(--surface-1)] border border-[var(--border)] text-[var(--text-primary)]'
-                                        }`}
-                                    >
-                                        {text}
+                        {/* Earlier turns stay folded so the screen holds one question */}
+                        {earlier.length > 0 && (
+                            <div>
+                                <button type="button" onClick={() => setShowTrail((v) => !v)} className="coach-trail-toggle" aria-expanded={showTrail}>
+                                    {showTrail ? 'Hide conversation' : `Show conversation (${earlier.length})`}
+                                </button>
+                                {showTrail && (
+                                    <div className="mt-4 flex flex-col gap-3 border-l-2 border-[var(--border)] pl-4">
+                                        {earlier.map((m, i) => (
+                                            <p key={i} className={`text-[16px] leading-relaxed whitespace-pre-wrap break-words ${m.role === 'user' ? 'text-[var(--text-primary)] font-medium' : 'text-[var(--text-secondary)]'}`}>
+                                                <span className="text-[13px] uppercase tracking-wider text-[var(--text-tertiary)] mr-2">{m.role === 'user' ? 'You' : 'Coach'}</span>
+                                                {m.role === 'user' ? m.content : splitOptions(m.content).text}
+                                            </p>
+                                        ))}
                                     </div>
-                                </div>
-                            )
-                        })}
+                                )}
+                            </div>
+                        )}
 
-                        {busy && (
-                            <div className="flex items-center gap-2 text-[var(--text-tertiary)] text-[14px]">
-                                <Loader2 size={16} className="animate-spin" /> Thinking…
+                        {/* The one thing on screen: what you just said, and the coach's answer */}
+                        {(lastUser || lastCoachText || busy) && (
+                            <div className="my-auto flex flex-col gap-6" key={shown.length}>
+                                {lastUser && (
+                                    <p className="coach-msg self-end max-w-[85%] rounded-3xl rounded-br-lg px-5 py-3 bg-[var(--color-accent)] text-on-accent text-[17px] sm:text-[18px] leading-snug whitespace-pre-wrap break-words">
+                                        {lastUser.content}
+                                    </p>
+                                )}
+                                {busy ? (
+                                    <div className="coach-msg flex items-center gap-4" aria-label="Tachycardia is thinking">
+                                        <CoachAvatar size={44} busy />
+                                        <svg className="ecg-trace" width="140" height="32" viewBox="0 0 120 28" aria-hidden="true">
+                                            <path d="M0 14 H38 L44 4 L52 24 L58 14 H70 L74 10 L78 14 H120" />
+                                        </svg>
+                                    </div>
+                                ) : lastCoachText ? (
+                                    <div className="coach-msg flex flex-col gap-4">
+                                        <CoachAvatar size={44} />
+                                        <p className="coach-say text-[22px] sm:text-[28px] leading-[1.45] font-medium text-[var(--text-primary)] whitespace-pre-wrap break-words">
+                                            {lastCoachText}
+                                        </p>
+                                    </div>
+                                ) : null}
+
+                                {lastOptions.length > 0 && !busy && (
+                                    <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2.5 coach-stagger">
+                                        {lastOptions.map((o) => (
+                                            <button key={o} type="button" className={`${chipBtn} coach-answer`} onClick={() => send(o)}>{o}</button>
+                                        ))}
+                                    </div>
+                                )}
                             </div>
                         )}
 
@@ -219,9 +269,9 @@ const FocusFlow = ({
                         )}
 
                         {error && (
-                            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface-1)] px-4 py-3 text-[14px]" role="alert">
+                            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface-1)] px-5 py-4 text-[16px]" role="alert">
                                 <p className="text-[var(--color-danger)]">{error}</p>
-                                <div className="mt-2 flex flex-wrap gap-2">
+                                <div className="mt-3 flex flex-wrap gap-2">
                                     {!authLost && (
                                         <button type="button" className={ghostBtn} onClick={() => run(apiMessages)}>
                                             <RefreshCw size={16} /> Try again
@@ -231,31 +281,25 @@ const FocusFlow = ({
                                 </div>
                             </div>
                         )}
-
-                        {lastOptions.length > 0 && !busy && (
-                            <div className="flex flex-wrap gap-2">
-                                {lastOptions.map((o) => (
-                                    <button key={o} type="button" className={chipBtn} onClick={() => send(o)}>{o}</button>
-                                ))}
-                            </div>
-                        )}
                     </div>
 
-                    <div className="px-4 pb-4 pt-2 sm:px-5" style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}>
-                        <form onSubmit={(e) => { e.preventDefault(); send(draft) }} className="flex gap-2">
+                    <div className="px-4 pb-4 pt-3 sm:px-8" style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}>
+                        <form onSubmit={(e) => { e.preventDefault(); send(draft) }} className="coach-input flex items-center gap-2">
                             <input
                                 value={draft}
                                 onChange={(e) => setDraft(e.target.value)}
-                                placeholder="Type what’s going on…"
+                                placeholder={lastOptions.length ? 'Or say it in your own words…' : 'Type what’s going on…'}
                                 disabled={busy}
-                                className="flex-1 min-w-0 min-h-12 px-4 rounded-xl border border-[var(--border)] bg-[var(--surface-1)] text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] focus:outline-none focus:border-[var(--color-accent)] disabled:opacity-60"
+                                autoFocus
+                                aria-label="Message Tachycardia"
+                                className="flex-1 min-w-0 min-h-14 px-5 text-[17px] bg-transparent text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] focus:outline-none disabled:opacity-60"
                             />
-                            <button type="submit" disabled={!draft.trim() || busy} className={`${primaryBtn} !px-4`} aria-label="Send">
+                            <button type="submit" disabled={!draft.trim() || busy} className={`${primaryBtn} !px-5 !min-h-12 !rounded-xl mr-1`} aria-label="Send">
                                 <Send size={18} />
                             </button>
                         </form>
-                        <button type="button" onClick={() => setMode('manual')} className="mt-3 text-[13px] text-[var(--text-tertiary)] hover:text-[var(--text-primary)] underline underline-offset-2">
-                            I know what to do
+                        <button type="button" onClick={() => setMode('manual')} className="mt-3 text-[15px] text-[var(--text-tertiary)] hover:text-[var(--text-primary)] underline underline-offset-2">
+                            I know what to do — let me pick
                         </button>
                     </div>
                 </div>
@@ -281,9 +325,9 @@ const FocusFlow = ({
 
 const SavedNote = ({ state }) => {
     if (state.status === 'saved') {
-        return <p className="text-[13px] text-[var(--color-success)] flex items-center gap-1"><Check size={14} /> Saved</p>
+        return <p className="text-[15px] text-[var(--color-success)] flex items-center gap-1"><Check size={14} /> Saved</p>
     }
-    if (state.status === 'error') return <p className="text-[13px] text-[var(--color-danger)]" role="alert">{state.error}</p>
+    if (state.status === 'error') return <p className="text-[15px] text-[var(--color-danger)]" role="alert">{state.error}</p>
     return null
 }
 
@@ -318,7 +362,7 @@ const ResultCard = ({ card, data, onApplyActions, markResult, startSession, onTa
     const wrap = (children) => (
         <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface-1)] px-5 py-5 flex flex-col gap-4">
             {children}
-            <button type="button" onClick={onTalkMore} className="self-start text-[13px] text-[var(--text-tertiary)] hover:text-[var(--text-primary)] underline underline-offset-2">
+            <button type="button" onClick={onTalkMore} className="self-start text-[15px] text-[var(--text-tertiary)] hover:text-[var(--text-primary)] underline underline-offset-2">
                 Not quite — keep talking
             </button>
         </div>
@@ -342,10 +386,10 @@ const ResultCard = ({ card, data, onApplyActions, markResult, startSession, onTa
                 <div className="flex flex-col gap-4">
                     {dates.map((d) => (
                         <div key={d}>
-                            <p className="text-[11px] uppercase tracking-widest text-[var(--text-tertiary)] mb-1">{dayLabel(d, todayKey, tomorrowKey)}</p>
+                            <p className="text-[12.5px] uppercase tracking-widest text-[var(--text-tertiary)] mb-1">{dayLabel(d, todayKey, tomorrowKey)}</p>
                             <ul className="flex flex-col gap-1.5 border-l-2 border-[var(--border)] pl-3">
                                 {groups[d].map((it, i) => (
-                                    <li key={i} className="text-[15px] break-words">
+                                    <li key={i} className="text-[17px] break-words">
                                         {it.text}
                                         {it.minutes ? <span className="text-[var(--text-tertiary)]"> · {it.minutes} min</span> : null}
                                     </li>
@@ -386,9 +430,9 @@ const ResultCard = ({ card, data, onApplyActions, markResult, startSession, onTa
         const minutes = clampMinutes(args.sprintMinutes, 10)
         return wrap(
             <>
-                <p className="text-[15px] text-[var(--text-secondary)] break-words">{args.taskName || topic?.name}</p>
+                <p className="text-[17px] text-[var(--text-secondary)] break-words">{args.taskName || topic?.name}</p>
                 <div>
-                    <p className="text-[11px] uppercase tracking-widest text-[var(--text-tertiary)] mb-1">First, just this</p>
+                    <p className="text-[12.5px] uppercase tracking-widest text-[var(--text-tertiary)] mb-1">First, just this</p>
                     <p className="text-2xl sm:text-3xl font-bold leading-snug break-words">{steps[0]}</p>
                 </div>
                 <button
@@ -410,7 +454,7 @@ const ResultCard = ({ card, data, onApplyActions, markResult, startSession, onTa
                 {topic && steps.length > 0 && state.status !== 'saved' && (
                     <button
                         type="button"
-                        className="self-start text-[13px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] underline underline-offset-2 min-h-8"
+                        className="self-start text-[15px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] underline underline-offset-2 min-h-8"
                         disabled={state.status === 'saving'}
                         onClick={() => save([{ id: `steps-${Date.now()}`, name: 'add_subtasks', arguments: JSON.stringify({ sectionId: tab.id, taskId: topic.id, steps }) }])}
                     >
@@ -432,7 +476,7 @@ const ResultCard = ({ card, data, onApplyActions, markResult, startSession, onTa
             <h2 className="text-2xl sm:text-3xl font-bold leading-snug break-words">Start {minutes} minutes on “{name}”</h2>
             {args.firstStep && (
                 <div>
-                    <p className="text-[11px] uppercase tracking-widest text-[var(--text-tertiary)] mb-1">First step</p>
+                    <p className="text-[12.5px] uppercase tracking-widest text-[var(--text-tertiary)] mb-1">First step</p>
                     <p className="text-lg break-words">{args.firstStep}</p>
                 </div>
             )}
@@ -490,20 +534,20 @@ const ManualStart = ({ tasks, canTalk, needsConsent, aiOn, signedIn, onSignIn, o
         <div className="flex-1 min-h-0 overflow-y-auto">
             <div className="min-h-full max-w-xl w-full mx-auto px-5 py-6 flex flex-col justify-center gap-6">
                 {!canTalk && aiOn && !signedIn && (
-                    <div className="flex flex-wrap items-center gap-2 text-[14px] text-[var(--text-secondary)]">
+                    <div className="flex flex-wrap items-center gap-2 text-[16px] text-[var(--text-secondary)]">
                         <span>Sign in to let Tachycardia help you plan.</span>
                         {onSignIn && <button type="button" className={ghostBtn} onClick={onSignIn}>Sign in</button>}
                     </div>
                 )}
                 {needsConsent && <AIConsentCard compact />}
                 {canTalk && (
-                    <button type="button" onClick={onTalk} className="self-start text-[13px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] underline underline-offset-2">
+                    <button type="button" onClick={onTalk} className="self-start text-[15px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] underline underline-offset-2">
                         Talk it through with Tachycardia instead
                     </button>
                 )}
 
                 <div>
-                    <p className="text-[11px] uppercase tracking-widest text-[var(--text-tertiary)] mb-2">Just one thing</p>
+                    <p className="text-[12.5px] uppercase tracking-widest text-[var(--text-tertiary)] mb-2">Just one thing</p>
                     {freeText ? (
                         <input
                             value={typed}
@@ -515,7 +559,7 @@ const ManualStart = ({ tasks, canTalk, needsConsent, aiOn, signedIn, onSignIn, o
                     ) : (
                         <>
                             <h1 className="text-3xl sm:text-4xl font-bold leading-tight break-words">{task.name}</h1>
-                            <p className="mt-1 text-[13px] text-[var(--text-tertiary)] break-words">{task.section}</p>
+                            <p className="mt-1 text-[15px] text-[var(--text-tertiary)] break-words">{task.section}</p>
                         </>
                     )}
                     <div className="mt-3 flex flex-wrap gap-2">
@@ -533,7 +577,7 @@ const ManualStart = ({ tasks, canTalk, needsConsent, aiOn, signedIn, onSignIn, o
                 </div>
 
                 <div>
-                    <p className="text-[11px] uppercase tracking-widest text-[var(--text-tertiary)] mb-2">
+                    <p className="text-[12.5px] uppercase tracking-widest text-[var(--text-tertiary)] mb-2">
                         How long? Do as much as you can.
                     </p>
                     <div className="flex flex-wrap gap-2 items-center">
@@ -545,7 +589,7 @@ const ManualStart = ({ tasks, canTalk, needsConsent, aiOn, signedIn, onSignIn, o
                                     type="button"
                                     onClick={() => { setCustomOn(false); setMinutes(m) }}
                                     aria-pressed={on}
-                                    className={`min-h-11 px-5 rounded-xl border text-[15px] font-medium transition-colors ${
+                                    className={`min-h-11 px-5 rounded-xl border text-[17px] font-medium transition-colors ${
                                         on
                                             ? 'bg-[var(--color-accent)] text-on-accent border-transparent'
                                             : 'border-[var(--border)] bg-[var(--surface-1)] text-[var(--text-primary)]'

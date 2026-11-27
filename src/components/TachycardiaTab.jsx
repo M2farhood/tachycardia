@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react'
 import { useAIConsent } from '../hooks/useAIConsent'
 import AIConsentCard from './AIConsentCard'
 import { Send, Trash2, Heart, ArrowLeft, Check, X, RefreshCw } from 'lucide-react'
+import CoachAvatar from './focus/CoachAvatar'
 import { useAIChat } from '../hooks/useAIChat'
 import { isAIAvailable } from '../services/aiService'
 import { describeAction, DISPLAY_TOOLS, DESTRUCTIVE_TOOLS } from '../utils/aiActions'
@@ -9,7 +10,7 @@ import { describeAction, DISPLAY_TOOLS, DESTRUCTIVE_TOOLS } from '../utils/aiAct
 const STARTERS = ['Plan my week', 'What should I do next?', 'Add tasks to a section…']
 
 const smallBtn =
-    'inline-flex items-center justify-center gap-1.5 min-h-9 px-3 rounded-lg text-[13px] font-medium transition-colors'
+    'inline-flex items-center justify-center gap-1.5 min-h-9 px-3 rounded-lg text-[14px] font-medium transition-colors'
 
 const ProposalCard = ({ call, status, data, onApply, onSkip }) => {
     const [sure, setSure] = useState(false)
@@ -19,7 +20,7 @@ const ProposalCard = ({ call, status, data, onApply, onSkip }) => {
 
     return (
         <div className="mt-2 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2.5">
-            <p className="text-[14px] text-[var(--text-primary)] break-words">{sentence}</p>
+            <p className="text-[16px] text-[var(--text-primary)] break-words">{sentence}</p>
             {state === 'pending' && (
                 <div className="mt-2 flex flex-wrap gap-2">
                     {destructive ? (
@@ -45,14 +46,14 @@ const ProposalCard = ({ call, status, data, onApply, onSkip }) => {
                 </div>
             )}
             {state === 'applied' && (
-                <p className="mt-1.5 text-[13px] text-[var(--color-success)] flex items-center gap-1"><Check size={14} /> Applied</p>
+                <p className="mt-1.5 text-[15px] text-[var(--color-success)] flex items-center gap-1"><Check size={14} /> Applied</p>
             )}
             {state === 'skipped' && (
-                <p className="mt-1.5 text-[13px] text-[var(--text-tertiary)] flex items-center gap-1"><X size={14} /> Skipped</p>
+                <p className="mt-1.5 text-[15px] text-[var(--text-tertiary)] flex items-center gap-1"><X size={14} /> Skipped</p>
             )}
             {state === 'failed' && (
                 <div className="mt-1.5">
-                    <p className="text-[13px] text-[var(--color-danger)]" role="alert">{status.error}</p>
+                    <p className="text-[15px] text-[var(--color-danger)]" role="alert">{status.error}</p>
                     <div className="mt-1.5 flex gap-2">
                         <button type="button" onClick={onApply} className={`${smallBtn} border border-[var(--border)] text-[var(--text-secondary)]`}>
                             Try again
@@ -108,18 +109,18 @@ const TachycardiaTab = ({ data, settings, onApplyAction, onSignIn, isSignedIn = 
                     className="flex items-center gap-2 min-h-10 px-3 rounded-xl bg-[var(--surface-1)] hover:bg-[var(--surface-2)] transition-colors"
                 >
                     <ArrowLeft size={18} className="text-[var(--text-secondary)]" />
-                    <span className="text-[13px] text-[var(--text-secondary)]">Back</span>
+                    <span className="text-[15px] text-[var(--text-secondary)]">Back</span>
                 </button>
                 <div className="flex items-center gap-2 min-w-0">
                     <div className="flex items-center gap-2 px-3 min-h-10 rounded-xl bg-[var(--surface-1)] border border-[var(--border)]">
-                        <Heart size={18} className="text-accent" fill="currentColor" />
-                        <span className="font-semibold text-[var(--text-primary)]">Tachycardia</span>
+                        <CoachAvatar size={28} busy={isLoading} />
+                        <span className="font-semibold text-[17px] text-[var(--text-primary)]">Tachycardia</span>
                     </div>
                     {messages.length > 0 && (
                         <button
                             type="button"
                             onClick={clearChat}
-                            className="flex items-center gap-1.5 min-h-10 px-3 rounded-xl bg-[var(--surface-1)] hover:bg-[var(--surface-2)] text-[var(--text-tertiary)] hover:text-[var(--text-primary)] transition-colors text-[13px]"
+                            className="flex items-center gap-1.5 min-h-10 px-3 rounded-xl bg-[var(--surface-1)] hover:bg-[var(--surface-2)] text-[var(--text-tertiary)] hover:text-[var(--text-primary)] transition-colors text-[15px]"
                             aria-label="Clear chat"
                         >
                             <Trash2 size={16} />
@@ -138,11 +139,9 @@ const TachycardiaTab = ({ data, settings, onApplyAction, onSignIn, isSignedIn = 
 
                 {messages.length === 0 && !needsConsent && (
                     <div className="flex flex-col items-center justify-center h-full text-center px-2">
-                        <div className="w-14 h-14 rounded-full bg-[var(--color-accent)] text-on-accent flex items-center justify-center mb-4">
-                            <Heart size={26} fill="currentColor" />
-                        </div>
-                        <h2 className="text-xl font-bold text-[var(--text-primary)] mb-1">Hi, I’m Tachycardia</h2>
-                        <p className="text-[14px] text-[var(--text-secondary)] max-w-sm mb-5">
+                        <div className="mb-5"><CoachAvatar size={84} /></div>
+                        <h2 className="text-2xl sm:text-4xl font-bold text-[var(--text-primary)] mb-2">Hi, I’m Tachycardia</h2>
+                        <p className="text-[17px] text-[var(--text-secondary)] max-w-md mb-6">
                             I can plan, add tasks and schedule your days. I only suggest — nothing changes until you tap Apply.
                         </p>
                         {aiOn && (
@@ -153,7 +152,7 @@ const TachycardiaTab = ({ data, settings, onApplyAction, onSignIn, isSignedIn = 
                                         type="button"
                                         onClick={() => starter(s)}
                                         disabled={isLoading}
-                                        className="min-h-10 px-4 rounded-xl bg-[var(--surface-1)] border border-[var(--border)] hover:border-[var(--color-accent)] text-[var(--text-primary)] text-[14px] transition-colors disabled:opacity-50"
+                                        className="min-h-10 px-4 rounded-xl bg-[var(--surface-1)] border border-[var(--border)] hover:border-[var(--color-accent)] text-[var(--text-primary)] text-[16px] transition-colors disabled:opacity-50"
                                     >
                                         {s}
                                     </button>
@@ -167,7 +166,7 @@ const TachycardiaTab = ({ data, settings, onApplyAction, onSignIn, isSignedIn = 
                     const isUser = m.role === 'user'
                     const proposals = (m.tool_calls || []).filter((c) => !DISPLAY_TOOLS.includes(c.function?.name))
                     return (
-                        <div key={m.id} className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}>
+                        <div key={m.id} className={`coach-msg flex ${isUser ? 'justify-end' : 'justify-start'}`}>
                             <div
                                 className={`max-w-[92%] sm:max-w-[85%] min-w-0 rounded-2xl px-4 py-3 ${
                                     isUser
@@ -176,13 +175,13 @@ const TachycardiaTab = ({ data, settings, onApplyAction, onSignIn, isSignedIn = 
                                 }`}
                             >
                                 {!isUser && (
-                                    <div className="flex items-center gap-1.5 mb-1">
-                                        <Heart size={12} className="text-accent" fill="currentColor" />
-                                        <span className="text-xs text-accent font-medium">Tachycardia</span>
+                                    <div className="flex items-center gap-2 mb-1.5">
+                                        <CoachAvatar size={20} quiet />
+                                        <span className="text-[13px] text-accent font-medium">Tachycardia</span>
                                     </div>
                                 )}
                                 {m.content && (
-                                    <p className="text-[14px] leading-relaxed whitespace-pre-wrap break-words">{m.content}</p>
+                                    <p className="text-[17px] sm:text-[19px] leading-[1.6] whitespace-pre-wrap break-words">{m.content}</p>
                                 )}
                                 {proposals.map((c) => (
                                     <ProposalCard
@@ -212,7 +211,7 @@ const TachycardiaTab = ({ data, settings, onApplyAction, onSignIn, isSignedIn = 
                 )}
 
                 {error && (
-                    <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-1)] px-4 py-3 text-[14px]" role="alert">
+                    <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-1)] px-4 py-3 text-[16px]" role="alert">
                         <p className="text-[var(--color-danger)]">{error.message}</p>
                         <div className="mt-2 flex flex-wrap gap-2">
                             {error.code === 'AUTH_REQUIRED' && onSignIn && (
@@ -247,7 +246,7 @@ const TachycardiaTab = ({ data, settings, onApplyAction, onSignIn, isSignedIn = 
                         }}
                         placeholder="Ask Tachycardia…"
                         rows={1}
-                        className="flex-1 min-w-0 px-4 py-3 rounded-2xl bg-[var(--surface-1)] border border-[var(--border)] focus:border-[var(--color-accent)] text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] resize-none focus:outline-none transition-colors"
+                        className="flex-1 min-w-0 px-5 py-3.5 text-[17px] rounded-2xl bg-[var(--surface-1)] border border-[var(--border)] focus:border-[var(--color-accent)] text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] resize-none focus:outline-none transition-colors"
                         style={{ minHeight: '50px', maxHeight: '120px' }}
                     />
                     <button
@@ -260,7 +259,7 @@ const TachycardiaTab = ({ data, settings, onApplyAction, onSignIn, isSignedIn = 
                     </button>
                 </form>
             ) : (
-                !needsConsent && <p className="mt-3 text-[13px] text-[var(--text-tertiary)] text-center">Tachycardia is turned off in Settings.</p>
+                !needsConsent && <p className="mt-3 text-[15px] text-[var(--text-tertiary)] text-center">Tachycardia is turned off in Settings.</p>
             )}
         </div>
     )
