@@ -593,6 +593,7 @@ function App() {
             <CountdownWidget
               isEnabled={data.settings.countdownVisible}
               targetDate={data.settings.examDate}
+              reduceMotion={getSetting(settings, 'reduceMotion')}
             />
           </div>
 

@@ -1,106 +1,89 @@
 import { useState, useEffect } from 'react'
 import { Clock } from 'lucide-react'
+import PulseRing, { RollingTime } from './PulseRing'
 
 const MAX_DAYS = 120
 
-// Urgency color based on days remaining
-const urgencyColor = (days) =>
-    days <= 7  ? 'var(--color-danger)' :
-    days <= 30 ? 'var(--color-accent)' :
-                 'var(--text-tertiary)'
+// Urgency: how close the exam is drives colour and how fast the clock "beats"
+const urgencyOf = (ms) => {
+    const days = ms / 86_400_000
+    if (days < 1) return { level: 'today', color: 'var(--color-danger)', beat: '0.8s' }
+    if (days <= 7) return { level: 'week', color: 'var(--color-danger)', beat: '1.2s' }
+    if (days <= 30) return { level: 'month', color: 'var(--color-accent)', beat: '1.8s' }
+    return { level: 'far', color: 'var(--text-secondary)', beat: '2.6s' }
+}
 
-// One time unit: number with roll animation + thin live bar beneath
-function Unit({ value, max, label, color, barTransition }) {
-    const pct = Math.min(value / max, 1) * 100
-
+// One unit in its own small ring: the ring shows how full the unit is,
+// the seconds ring sweeps every second, digits roll when they change.
+function Unit({ value, max, label, live, reduceMotion }) {
+    const text = String(value).padStart(label === 'Days' ? 1 : 2, '0')
+    // when a unit wraps (59 → 00) jump instead of sweeping backwards round the ring
+    const wrap = value === max - 1
     return (
-        <div className="flex flex-col items-center gap-1 min-w-[32px]">
-            {/* Digit — remounts on change → triggers roll animation */}
-            <span
-                key={value}
-                className="animate-count-roll text-[15px] font-bold text-[var(--text-primary)] tabular-nums leading-none"
-            >
-                {String(value).padStart(label === 'Days' ? 1 : 2, '0')}
-            </span>
-
-            {/* Thin live bar */}
-            <div className="w-full h-[3px] rounded-full bg-[var(--surface-3)] overflow-hidden">
-                <div
-                    className="h-full rounded-full"
-                    style={{
-                        width: `${pct}%`,
-                        backgroundColor: color,
-                        transition: barTransition,
-                    }}
-                />
-            </div>
-
-            <span className="text-[9px] text-[var(--text-tertiary)] uppercase tracking-wide leading-none">
-                {label}
-            </span>
+        <div className="countdown-unit" aria-hidden="true">
+            <PulseRing fraction={Math.min(value / max, 1)} isRunning={live} size={56} stroke={3} reduceMotion={reduceMotion || wrap}>
+                <span className="text-[17px] sm:text-[19px] font-bold tabular-nums leading-none text-[var(--text-primary)]">
+                    <RollingTime text={text} reduceMotion={reduceMotion} />
+                </span>
+            </PulseRing>
+            <span className="text-[12px] text-[var(--text-secondary)] leading-none">{label}</span>
         </div>
     )
 }
 
-const CountdownWidget = ({ targetDate, title = 'Exam', isEnabled }) => {
-    const [timeLeft, setTimeLeft] = useState(null)
+const CountdownWidget = ({ targetDate, title = 'Exam', isEnabled, reduceMotion = false }) => {
+    const [ms, setMs] = useState(null)
 
     useEffect(() => {
         if (!isEnabled || !targetDate) return undefined // render guard below hides the widget
-
-        const calc = () => {
-            const diff = +new Date(targetDate) - +new Date()
-            if (diff <= 0) return null
-            return {
-                days:    Math.floor(diff / (1000 * 60 * 60 * 24)),
-                hours:   Math.floor((diff / (1000 * 60 * 60)) % 24),
-                minutes: Math.floor((diff / 1000 / 60) % 60),
-                seconds: Math.floor((diff / 1000) % 60),
-            }
-        }
-
-        const first = setTimeout(() => setTimeLeft(calc()), 0)
-        const id = setInterval(() => setTimeLeft(calc()), 1000)
+        const calc = () => Math.max(0, +new Date(targetDate) - Date.now())
+        const first = setTimeout(() => setMs(calc()), 0)
+        const id = setInterval(() => setMs(calc()), 1000)
         return () => { clearTimeout(first); clearInterval(id) }
     }, [targetDate, isEnabled])
 
-    if (!isEnabled || !timeLeft) return null
+    if (!isEnabled || !ms) return null
 
-    const accent = urgencyColor(timeLeft.days)
-    const urgent = timeLeft.days <= 7
+    const days = Math.floor(ms / 86_400_000)
+    const hours = Math.floor((ms / 3_600_000) % 24)
+    const minutes = Math.floor((ms / 60_000) % 60)
+    const seconds = Math.floor((ms / 1000) % 60)
+    const u = urgencyOf(ms)
+    const when = new Date(targetDate)
+    const whenText = when.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }) +
+        ' · ' + when.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
+    // badge by calendar day, not by hours left (an exam at 6 AM tomorrow is "Tomorrow")
+    const dayKey = (d) => d.toLocaleDateString('en-CA')
+    const now = new Date()
+    const tomorrow = new Date(now); tomorrow.setDate(now.getDate() + 1)
+    const lead = dayKey(when) === dayKey(now) ? 'Today' : dayKey(when) === dayKey(tomorrow) ? 'Tomorrow' : null
 
     return (
-        <div className="relative animate-fade-in group border-t border-[var(--border-subtle)]">
-            <div className="px-0 py-3 flex items-center gap-4">
-
-                {/* Label + clock icon */}
-                <div className="flex items-center gap-1.5 flex-shrink-0">
-                    <Clock size={12} style={{ color: accent }}
-                        className={urgent ? 'animate-pulse' : ''} />
-                    <span
-                        className={`text-[11px] font-medium uppercase tracking-wider transition-colors
-                            ${urgent ? '' : 'text-[var(--text-tertiary)] group-hover:text-[var(--color-accent)]'}`}
-                        style={{ color: urgent ? accent : undefined }}
-                    >
+        <section
+            className={`countdown animate-fade-in level-${u.level}`}
+            style={{ '--cd-color': u.color, '--cd-beat': u.beat }}
+            aria-label={`${title}: ${days} days ${hours} hours ${minutes} minutes left`}
+        >
+            <div className="flex items-center gap-3 min-w-0">
+                <span className={`countdown-icon ${reduceMotion ? '' : 'is-beating'}`}>
+                    <Clock size={18} />
+                </span>
+                <div className="min-w-0">
+                    <p className="text-[16px] font-semibold text-[var(--text-primary)] truncate">
+                        {lead && <span className="countdown-lead">{lead}</span>}
                         {title}
-                    </span>
-                </div>
-
-                <div className="h-6 w-px bg-[var(--border-subtle)]" />
-
-                {/* Four live units */}
-                <div className="flex items-start gap-3">
-                    <Unit value={timeLeft.days}    max={MAX_DAYS} label="Days" color={accent}                   barTransition="width 1s ease, background-color 1s ease" />
-                    <Unit value={timeLeft.hours}   max={24}       label="Hrs"  color="var(--color-accent)"       barTransition="width 1s ease" />
-                    <Unit value={timeLeft.minutes} max={60}       label="Mins" color="var(--color-accent)"       barTransition="width 1s ease" />
-                    <Unit value={timeLeft.seconds} max={60}       label="Secs" color="var(--color-accent)"       barTransition="width 0.95s linear" />
+                    </p>
+                    <p className="text-[13px] text-[var(--text-secondary)] tabular-nums truncate">{whenText}</p>
                 </div>
             </div>
 
-            {/* Bottom urgency line */}
-            <div className="absolute bottom-0 left-0 right-0 h-[1px] rounded-full transition-colors duration-1000"
-                style={{ backgroundColor: accent, opacity: 0.25 }} />
-        </div>
+            <div className="flex items-start gap-2.5 sm:gap-4 flex-shrink-0">
+                <Unit value={days} max={MAX_DAYS} label="Days" reduceMotion={reduceMotion} />
+                <Unit value={hours} max={24} label="Hrs" reduceMotion={reduceMotion} />
+                <Unit value={minutes} max={60} label="Mins" reduceMotion={reduceMotion} />
+                <Unit value={seconds} max={60} label="Secs" live reduceMotion={reduceMotion} />
+            </div>
+        </section>
     )
 }
 
