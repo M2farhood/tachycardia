@@ -745,3 +745,6 @@ h1, h2, h3 { text-wrap: balance; }
 .light-theme.burgundy-theme .custom-checkbox { border-color: var(--text-secondary); }
 /* the page colour must reach the bottom of the window (no white strip) */
 html { background: var(--surface-bg); }
+
+/* Burgundy: solid buttons, no gradient (owner choice 2026-11-28) */
+.light-theme.burgundy-theme .start-orb { background-image: none; background-color: var(--color-accent); }
