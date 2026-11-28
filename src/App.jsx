@@ -8,6 +8,7 @@ import HeroSection from './components/HeroSection'
 import TopicList from './components/TopicList'
 import FloatingTimer from './components/FloatingTimer'
 import TodayStrip from './components/TodayStrip'
+import { getPalette, PALETTE_EVENT } from './utils/palette'
 import TemplateModal from './components/TemplateModal'
 import CountdownWidget from './components/CountdownWidget'
 import TachycardiaTab from './components/TachycardiaTab'
@@ -170,13 +171,18 @@ function App() {
   }, [hasTimeLog, timeLog, legacyTotalMinutes])
 
   // Apply theme from settings
+  // Light can carry a device-only colour variant (Burgundy) — see utils/palette.js
+  const [palette, setPaletteState] = useState(getPalette)
   useEffect(() => {
-    if (data?.settings?.theme === 'light') {
-      document.documentElement.classList.add('light-theme')
-    } else {
-      document.documentElement.classList.remove('light-theme')
-    }
-  }, [data?.settings?.theme])
+    const onChange = () => setPaletteState(getPalette())
+    window.addEventListener(PALETTE_EVENT, onChange)
+    return () => window.removeEventListener(PALETTE_EVENT, onChange)
+  }, [])
+  useEffect(() => {
+    const light = data?.settings?.theme === 'light'
+    document.documentElement.classList.toggle('light-theme', light)
+    document.documentElement.classList.toggle('burgundy-theme', light && palette === 'burgundy')
+  }, [data?.settings?.theme, palette])
 
   // Set initial active tab when data loads
   if (data && !activeTabId && data.tabs.length > 0) {

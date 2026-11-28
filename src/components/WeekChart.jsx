@@ -7,7 +7,7 @@ const WeekChart = ({ timeLog }) => {
 
     return (
         <div className="week-chart mt-4" aria-label={`This week: ${formatMinutes(total)} focused`}>
-            <div className="flex items-end gap-2 h-24">
+            <div className={`flex items-end gap-2 ${total > 0 ? "h-24" : "h-4"}`}>
                 {days.map((d, i) => (
                     <div key={d.key} className="flex-1 flex flex-col items-center justify-end h-full gap-1.5" title={`${d.label}: ${formatMinutes(d.minutes)}`}>
                         {d.minutes > 0 && <span className="text-[11px] tabular-nums text-[var(--text-tertiary)]">{d.minutes}</span>}

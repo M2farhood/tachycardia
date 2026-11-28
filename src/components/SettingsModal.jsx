@@ -6,6 +6,7 @@ import ConfirmDialog from './ConfirmDialog'
 import PrintModal from './PrintModal'
 import PerformanceModal from './PerformanceModal'
 import StatsCards from './StatsCards'
+import { getPalette, setPalette } from '../utils/palette'
 import WeekChart from './WeekChart'
 import { resendVerification } from '../services/authService'
 
@@ -172,6 +173,7 @@ const SettingsModal = ({
     onRefreshUser = async () => null,
     isFirebaseConfigured = false
 }) => {
+    const [palette, setPaletteState] = useState(getPalette)
     const [importError, setImportError] = useState(null)
     const [showClearConfirm, setShowClearConfirm] = useState(false)
     const [showPrintModal, setShowPrintModal] = useState(false)
@@ -385,26 +387,32 @@ const SettingsModal = ({
                                 <span className="text-[15px] font-semibold text-[var(--text-primary)]">Theme</span>
                             </div>
                             <div className="flex gap-2">
-                                <button
-                                    onClick={() => onSettingsChange({ theme: 'dark' })}
-                                    className={`flex-1 py-2.5 rounded-xl text-[15px] font-medium transition-all liquid-press flex items-center justify-center gap-2 ${theme === 'dark'
-                                        ? 'bg-accent text-on-accent'
-                                        : 'bg-[var(--surface-2)] text-[var(--text-tertiary)] hover:bg-[var(--surface-3)]'
-                                        }`}
-                                >
-                                    <Moon size={14} />
-                                    Dark
-                                </button>
-                                <button
-                                    onClick={() => onSettingsChange({ theme: 'light' })}
-                                    className={`flex-1 py-2.5 rounded-xl text-[15px] font-medium transition-all liquid-press flex items-center justify-center gap-2 ${theme === 'light'
-                                        ? 'bg-accent text-on-accent'
-                                        : 'bg-[var(--surface-2)] text-[var(--text-tertiary)] hover:bg-[var(--surface-3)]'
-                                        }`}
-                                >
-                                    <Sun size={14} />
-                                    Light
-                                </button>
+                                {[
+                                    { id: 'dark', label: 'Dark', icon: <Moon size={14} />, swatch: ['oklch(14% 0.01 255)', 'oklch(62% 0.11 255)'] },
+                                    { id: 'light', label: 'Light', icon: <Sun size={14} />, swatch: ['oklch(98% 0.003 255)', 'oklch(52% 0.13 255)'] },
+                                    { id: 'burgundy', label: 'Burgundy', icon: <Sun size={14} />, swatch: ['oklch(98.8% 0.004 25)', 'oklch(40% 0.14 15)'] },
+                                ].map(opt => {
+                                    const current = theme === 'dark' ? 'dark' : (palette === 'burgundy' ? 'burgundy' : 'light')
+                                    const on = current === opt.id
+                                    return (
+                                        <button
+                                            key={opt.id}
+                                            onClick={() => {
+                                                setPalette(opt.id === 'burgundy' ? 'burgundy' : 'default')
+                                                setPaletteState(opt.id === 'burgundy' ? 'burgundy' : 'default')
+                                                onSettingsChange({ theme: opt.id === 'dark' ? 'dark' : 'light' })
+                                            }}
+                                            aria-pressed={on}
+                                            className={`flex-1 py-2.5 rounded-xl text-[15px] font-medium transition-all liquid-press flex items-center justify-center gap-2 ${on
+                                                ? 'bg-accent text-on-accent'
+                                                : 'bg-[var(--surface-2)] text-[var(--text-tertiary)] hover:bg-[var(--surface-3)]'
+                                                }`}
+                                        >
+                                            <span className="theme-swatch" style={{ background: `linear-gradient(135deg, ${opt.swatch[0]} 50%, ${opt.swatch[1]} 50%)` }} aria-hidden="true" />
+                                            {opt.label}
+                                        </button>
+                                    )
+                                })}
                             </div>
                         </div>
 
