@@ -778,3 +778,11 @@ html { background: var(--surface-bg); }
   .countdown > div:last-child { width: 100%; justify-content: space-between; }
 }
 @media (prefers-reduced-motion: reduce) { .countdown-icon.is-beating svg { animation: none; } }
+/* countdown v2: one dial + one readable phrase */
+.countdown-dial { flex-shrink: 0; }
+.countdown-dial .countdown-icon { width: 36px; height: 36px; }
+.countdown-read { display: flex; align-items: baseline; gap: 4px; font-size: 30px; font-weight: 700; line-height: 1; color: var(--text-primary); font-variant-numeric: tabular-nums; flex-shrink: 0; }
+.countdown-read small { font-size: 15px; font-weight: 500; color: var(--text-secondary); margin-right: 8px; }
+.countdown-secs { font-size: 15px; font-weight: 600; color: var(--cd-color); display: inline-flex; align-items: baseline; min-width: 3ch; }
+@media (max-width: 480px) { .countdown-read { font-size: 26px; } }
+.countdown .pulse-ring { --color-accent-2: var(--cd-color); }

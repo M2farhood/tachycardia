@@ -13,24 +13,6 @@ const urgencyOf = (ms) => {
     return { level: 'far', color: 'var(--text-secondary)', beat: '2.6s' }
 }
 
-// One unit in its own small ring: the ring shows how full the unit is,
-// the seconds ring sweeps every second, digits roll when they change.
-function Unit({ value, max, label, live, reduceMotion }) {
-    const text = String(value).padStart(label === 'Days' ? 1 : 2, '0')
-    // when a unit wraps (59 → 00) jump instead of sweeping backwards round the ring
-    const wrap = value === max - 1
-    return (
-        <div className="countdown-unit" aria-hidden="true">
-            <PulseRing fraction={Math.min(value / max, 1)} isRunning={live} size={56} stroke={3} reduceMotion={reduceMotion || wrap}>
-                <span className="text-[17px] sm:text-[19px] font-bold tabular-nums leading-none text-[var(--text-primary)]">
-                    <RollingTime text={text} reduceMotion={reduceMotion} />
-                </span>
-            </PulseRing>
-            <span className="text-[12px] text-[var(--text-secondary)] leading-none">{label}</span>
-        </div>
-    )
-}
-
 const CountdownWidget = ({ targetDate, title = 'Exam', isEnabled, reduceMotion = false }) => {
     const [ms, setMs] = useState(null)
 
@@ -65,8 +47,11 @@ const CountdownWidget = ({ targetDate, title = 'Exam', isEnabled, reduceMotion =
             aria-label={`${title}: ${days} days ${hours} hours ${minutes} minutes left`}
         >
             <div className="flex items-center gap-3 min-w-0">
-                <span className={`countdown-icon ${reduceMotion ? '' : 'is-beating'}`}>
-                    <Clock size={18} />
+                {/* one ring: sweeps with the seconds around a beating clock */}
+                <span className="countdown-dial">
+                    <PulseRing fraction={seconds / 60} isRunning size={52} stroke={3} reduceMotion={reduceMotion || seconds === 59}>
+                        <span className={`countdown-icon ${reduceMotion ? '' : 'is-beating'}`}><Clock size={18} /></span>
+                    </PulseRing>
                 </span>
                 <div className="min-w-0">
                     <p className="text-[16px] font-semibold text-[var(--text-primary)] truncate">
@@ -77,12 +62,13 @@ const CountdownWidget = ({ targetDate, title = 'Exam', isEnabled, reduceMotion =
                 </div>
             </div>
 
-            <div className="flex items-start gap-2.5 sm:gap-4 flex-shrink-0">
-                <Unit value={days} max={MAX_DAYS} label="Days" reduceMotion={reduceMotion} />
-                <Unit value={hours} max={24} label="Hrs" reduceMotion={reduceMotion} />
-                <Unit value={minutes} max={60} label="Mins" reduceMotion={reduceMotion} />
-                <Unit value={seconds} max={60} label="Secs" live reduceMotion={reduceMotion} />
-            </div>
+            {/* read in one glance: only the units that matter, big; seconds small */}
+            <p className="countdown-read" aria-hidden="true">
+                {days > 0 && <><RollingTime text={String(days)} reduceMotion={reduceMotion} /><small>{days === 1 ? 'day' : 'days'}</small></>}
+                {(days > 0 || hours > 0) && <><RollingTime text={String(hours)} reduceMotion={reduceMotion} /><small>h</small></>}
+                {days === 0 && <><RollingTime text={String(minutes).padStart(hours > 0 ? 2 : 1, '0')} reduceMotion={reduceMotion} /><small>min</small></>}
+                <span className="countdown-secs"><RollingTime text={String(seconds).padStart(2, '0')} reduceMotion={reduceMotion} />s</span>
+            </p>
         </section>
     )
 }
