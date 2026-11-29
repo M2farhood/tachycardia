@@ -786,3 +786,11 @@ html { background: var(--surface-bg); }
 .countdown-secs { font-size: 15px; font-weight: 600; color: var(--cd-color); display: inline-flex; align-items: baseline; min-width: 3ch; }
 @media (max-width: 480px) { .countdown-read { font-size: 26px; } }
 .countdown .pulse-ring { --color-accent-2: var(--cd-color); }
+
+/* Shared list strip (SharedStrip.jsx) */
+.shared-strip { padding: 14px 18px 16px; border-radius: 16px; background: var(--surface-1); border: 1px solid var(--border); box-shadow: inset 3px 0 0 var(--color-accent); }
+.share-code { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px; border-radius: 10px; font-size: 16px; font-weight: 700; color: var(--text-primary); background: var(--surface-2); border: 1px dashed var(--border); }
+.share-code:hover { border-color: var(--color-accent); }
+.share-bar { position: relative; height: 8px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
+.share-bar > span { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: color-mix(in oklch, var(--color-accent) 45%, var(--surface-3)); transition: width 700ms cubic-bezier(.2,.8,.2,1); }
+.share-bar > span.is-you { background: var(--color-accent); }

@@ -1,10 +1,12 @@
-import { Plus, Trash2, Edit2, Search, X as XIcon } from 'lucide-react'
+import { Plus, Trash2, Edit2, Search, Share2, X as XIcon } from 'lucide-react'
+import { readShares } from '../services/shareService'
 import { useState, useRef, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { createEmptyTab } from '../utils/templates'
 import ConfirmDialog from './ConfirmDialog'
 
-const SegmentControl = ({ tabs, activeTabId, onTabChange, onTabAdd, onTabDelete, onTabUpdate }) => {
+const SegmentControl = ({ tabs, activeTabId, onTabChange, onTabAdd, onTabDelete, onTabUpdate, onShareTab }) => {
+    const [shareMsg, setShareMsg] = useState('')
     const [menuTabId, setMenuTabId] = useState(null)
     const [showSearch, setShowSearch] = useState(false)
     const [searchQuery, setSearchQuery] = useState('')
@@ -277,6 +279,8 @@ const SegmentControl = ({ tabs, activeTabId, onTabChange, onTabAdd, onTabDelete,
                 </div>
             </div>
 
+            {shareMsg && <p className="px-6 mt-2 text-[13px] text-[var(--text-secondary)]" role="status">{shareMsg}</p>}
+
             {/* Portal Menu */}
             {menuTabId && createPortal(
                 <div
@@ -295,6 +299,21 @@ const SegmentControl = ({ tabs, activeTabId, onTabChange, onTabAdd, onTabDelete,
                         <Edit2 size={14} />
                         Rename
                     </button>
+                    {onShareTab && (
+                        <button
+                            onClick={async () => {
+                                const id = menuTabId
+                                setMenuTabId(null)
+                                if (readShares()[id]) { onTabChange(id); return }
+                                setShareMsg('Making a code…')
+                                try { await onShareTab(id); setShareMsg('') } catch (e) { setShareMsg(e.message) }
+                            }}
+                            className="w-full px-4 py-2.5 text-left text-[15px] text-[var(--text-secondary)] hover:bg-[var(--surface-2)] flex items-center gap-3"
+                        >
+                            <Share2 size={14} />
+                            {readShares()[menuTabId] ? 'Show share code' : 'Share this list'}
+                        </button>
+                    )}
                     <button
                         onClick={() => {
                             setDeleteConfirm(menuTabId)

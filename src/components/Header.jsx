@@ -11,6 +11,7 @@ const Header = ({
     onImport,
     onClearAll,
     onSettingsChange,
+    onJoinShared,
     // Auth props
     user = null,
     isAuthLoading = false,
@@ -116,6 +117,7 @@ const Header = ({
                 onImport={onImport}
                 onClearAll={onClearAll}
                 onSettingsChange={onSettingsChange}
+                onJoinShared={onJoinShared}
                 // Auth props
                 user={user}
                 isAuthLoading={isAuthLoading}

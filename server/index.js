@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url'
 
 import { chat, focus, generateSteps, isConfigured } from './ai.js'
 import { requireUser, withinLimits, recordUsage, usageSummary } from './guard.js'
+import { createShare, joinShare, syncShare, leaveShare, ShareError } from './share.js'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const app = express()
@@ -122,6 +123,19 @@ if (process.env.SERVE_STATIC === 'true') {
         console.warn('⚠️  SERVE_STATIC=true but dist/ not found. Run `npm run build` first.')
     }
 }
+
+// --- Shared lists (6-digit code) ------------------------------------------
+const shareRoute = (fn) => (req, res) => {
+    try { res.json(fn(req)) } catch (err) {
+        if (err instanceof ShareError) return res.status(err.status).json({ error: err.message, code: err.code })
+        console.error('[share] error:', err.message)
+        res.status(500).json({ error: 'Sharing failed, try again' })
+    }
+}
+app.post('/api/share', shareRoute(req => createShare(req.body, req.ip)))
+app.post('/api/share/:code/join', shareRoute(req => joinShare(req.params.code, req.body, req.ip)))
+app.post('/api/share/:code/sync', shareRoute(req => syncShare(req.params.code, req.body, req.ip)))
+app.post('/api/share/:code/leave', shareRoute(req => leaveShare(req.params.code, req.body)))
 
 // --- Error handling --------------------------------------------------------
 

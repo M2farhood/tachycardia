@@ -1,5 +1,5 @@
 import { useState, useRef } from 'react'
-import { X, Upload, Download, Clock, Printer, User, BarChart2, Sun, Moon, Cloud, CloudOff, Loader, LogOut, CheckCircle, ChevronDown, Heart, Minus, Plus } from 'lucide-react'
+import { Users, X, Upload, Download, Clock, Printer, User, BarChart2, Sun, Moon, Cloud, CloudOff, Loader, LogOut, CheckCircle, ChevronDown, Heart, Minus, Plus } from 'lucide-react'
 import { exportData, importData } from '../utils/exportImport'
 import { getSetting, getListSuggestions, MAX_LIST_SUGGESTIONS, SETTINGS_DEFAULTS } from '../utils/settingsDefaults'
 import ConfirmDialog from './ConfirmDialog'
@@ -152,6 +152,43 @@ const VerifyEmailNotice = ({ onRefreshUser }) => {
     )
 }
 
+function JoinShared({ onJoin, onDone }) {
+    const [code, setCode] = useState('')
+    const [busy, setBusy] = useState(false)
+    const [err, setErr] = useState('')
+    const digits = code.replace(/\D/g, '').slice(0, 6)
+    const submit = async (e) => {
+        e.preventDefault()
+        if (digits.length !== 6 || busy) return
+        setBusy(true); setErr('')
+        try { await onJoin(digits); setCode(''); onDone?.() } catch (ex) { setErr(ex.message) } finally { setBusy(false) }
+    }
+    return (
+        <div>
+            <div className="flex items-center gap-2 mb-1">
+                <Users size={14} className="text-[var(--text-tertiary)]" />
+                <span className="text-[15px] font-semibold text-[var(--text-primary)]">Join a shared list</span>
+            </div>
+            <p className="text-[13px] text-[var(--text-secondary)] mb-2">A friend shared a list? Type its 6-digit code. You will both see who finished what.</p>
+            <form onSubmit={submit} className="flex gap-2">
+                <input
+                    value={digits.length > 3 ? `${digits.slice(0, 3)} ${digits.slice(3)}` : digits}
+                    onChange={(e) => setCode(e.target.value)}
+                    inputMode="numeric"
+                    autoComplete="off"
+                    placeholder="123 456"
+                    aria-label="Six-digit code"
+                    className="flex-1 min-w-0 px-4 py-2.5 rounded-xl bg-[var(--surface-2)] border border-[var(--border)] text-[18px] tracking-[0.15em] tabular-nums text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] placeholder:tracking-normal focus:outline-none focus:border-[var(--color-accent)]"
+                />
+                <button type="submit" disabled={digits.length !== 6 || busy} className="px-5 rounded-xl bg-accent text-on-accent font-semibold text-[15px] disabled:opacity-40">
+                    {busy ? 'Joining…' : 'Join'}
+                </button>
+            </form>
+            {err && <p className="mt-2 text-[13px] text-[var(--color-danger)]" role="alert">{err}</p>}
+        </div>
+    )
+}
+
 const SettingsModal = ({
     isOpen,
     onClose,
@@ -171,7 +208,8 @@ const SettingsModal = ({
     onSignIn = () => { },
     onSignOut = () => { },
     onRefreshUser = async () => null,
-    isFirebaseConfigured = false
+    isFirebaseConfigured = false,
+    onJoinShared,
 }) => {
     const [palette, setPaletteState] = useState(getPalette)
     const [importError, setImportError] = useState(null)
@@ -290,6 +328,9 @@ const SettingsModal = ({
                             />
                             <WeekChart timeLog={data?.timeLog} />
                         </div>
+
+                        {/* Join a list a friend shared */}
+                        {onJoinShared && <JoinShared onJoin={onJoinShared} onDone={onClose} />}
 
                         {/* Account & Sync Section */}
                         <div>

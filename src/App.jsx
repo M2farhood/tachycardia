@@ -8,6 +8,8 @@ import HeroSection from './components/HeroSection'
 import TopicList from './components/TopicList'
 import FloatingTimer from './components/FloatingTimer'
 import TodayStrip from './components/TodayStrip'
+import SharedStrip from './components/SharedStrip'
+import { createShare, joinShare, rememberShare, sectionFromShare } from './services/shareService'
 import { getPalette, PALETTE_EVENT } from './utils/palette'
 import TemplateModal from './components/TemplateModal'
 import CountdownWidget from './components/CountdownWidget'
@@ -415,6 +417,24 @@ function App() {
     }
   }, [currentTab, handleTimerStart])
 
+  // Shared lists by 6-digit code (see services/shareService.js, server/share.js)
+  const handleShareTab = useCallback(async (tabId) => {
+    const tab = data?.tabs.find(t => t.id === tabId)
+    if (!tab) return
+    const view = await createShare(tab, data.settings.userName || 'Friend')
+    rememberShare(tabId, { code: view.code, memberId: view.memberId, token: view.token, isOwner: true })
+    setActiveTabId(tabId)
+  }, [data])
+
+  const handleJoinShared = useCallback(async (code) => {
+    const view = await joinShare(code, data?.settings?.userName || 'Friend')
+    const tab = sectionFromShare(view, data?.settings?.timerDuration)
+    addTab(tab)
+    rememberShare(tab.id, { code: view.code, memberId: view.memberId, token: view.token, isOwner: false, seen: view.tasks.map(t => t.id) })
+    setActiveTabId(tab.id)
+    return view
+  }, [data, addTab])
+
   // 10. Desktop keys: N = new task, Space = start/pause the timer, F = focus mode
   useEffect(() => {
     const onKey = (e) => {
@@ -501,6 +521,7 @@ function App() {
         onImport={handleImport}
         onClearAll={handleClearAll}
         onSettingsChange={updateSettings}
+        onJoinShared={handleJoinShared}
         // Auth props
         user={user}
         isAuthLoading={isAuthLoading}
@@ -525,6 +546,7 @@ function App() {
           activeTabId={currentTab.id}
           onTabChange={setActiveTabId}
           onTabAdd={(tab) => { addTab(tab); setActiveTabId(tab.id) }}
+          onShareTab={handleShareTab}
           onTabDelete={handleTabDelete}
           onTabUpdate={updateTab}
         />
@@ -608,6 +630,14 @@ function App() {
           />
 
           <TodayStrip tabs={data.tabs} onStart={handleTimerStart} onOpenTab={setActiveTabId} />
+
+          <SharedStrip
+            key={currentTab.id}
+            tab={currentTab}
+            userName={data.settings.userName || 'Friend'}
+            defaultDuration={data.settings.timerDuration}
+            onTopicAdd={addTopic}
+          />
 
           <div onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
             <TopicList
